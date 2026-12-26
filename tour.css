@@ -83,3 +83,87 @@
   .visit-map,.visit-exit{font-size:12px;min-height:36px}
 }
 @media(prefers-reduced-motion:reduce){.visit-point:is(:hover,:focus-visible) i{transform:none}}
+
+/* A single, labelled entry point survives even where the other tools collapse. */
+body main header .head-actions button#tour-shortcut{
+  height:48px;padding:0 18px;border-radius:999px;font-weight:660;
+  color:var(--active-ink);background:var(--active-surface);box-shadow:var(--active-shadow);
+}
+#dialog:has(.tour-picker){width:min(496px,94vw);padding:23px;max-height:92dvh}
+#dialog:has(.tour-picker) .panel-title{margin-bottom:3px}
+#dialog:has(.tour-picker) h2{font-size:clamp(20px,4.8vw,24px);letter-spacing:-.04em}
+#dialog .tour-picker p{font-size:14px;margin:0 0 18px;color:var(--muted)}
+.tour-picker section+section{margin-top:20px}
+.tour-cover{
+  position:relative;isolation:isolate;overflow:hidden;border-radius:16px;color:#fff;
+  background:#313c31;display:flex;align-items:end;min-height:clamp(84px,13vh,120px);padding:16px;
+}
+.tour-cover img,.tour-cover::after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.tour-cover::after{content:"";background:linear-gradient(25deg,#101c18db,transparent 92%)}
+.tour-cover h3{font-size:21px;letter-spacing:-.04em;line-height:1.1;margin:0 0 4px}
+.tour-cover small{font-size:13px;color:#fff}
+.tour-units{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:9px}
+.tour-units:has(:last-child:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.tour-units button,#panel .row-tour,#gallery-controls #gallery-tour{
+  color:var(--ink);background:var(--field);font-weight:660;border-radius:13px;
+}
+.tour-units button{height:44px;font-variant-numeric:tabular-nums}
+#panel .unit-row{display:flex;align-items:center;gap:5px;border-bottom:1px solid var(--border)}
+#panel .unit-row .row{flex:1;min-width:0;border:0;padding-inline:4px;gap:3px}
+#panel .unit-row .row strong{font-size:13px}
+#panel .unit-row .row small{font-size:11px}
+#panel .row-tour{width:60px;flex:none;min-height:46px;flex-direction:column;gap:1px;font-size:11px}
+#panel .row-tour svg{stroke-width:1.9}
+#panel .unit-row .row:focus-visible{padding-inline:4px}
+#gallery-controls #gallery-tour{width:auto;flex:none;padding:0 14px;gap:6px;border-radius:30px}
+#dialog .tour-units button:is(:hover,:focus-visible),#panel .row-tour:is(:hover,:focus-visible),
+#gallery-controls #gallery-tour:is(:hover,:focus-visible),body #panel[data-mode=unit] [data-action=visit]{
+  color:var(--active-ink);background:var(--active-surface);box-shadow:var(--active-shadow)
+}
+/* Hotspots must remain readable over both pale stone and deep shadows. */
+#visit{--ice:rgb(250 248 241 / 70%)}
+.dark #visit{--ice:rgb(19 33 48 / 76%)}
+.visit-heading small{display:block;font-weight:550;margin-top:10px;color:white;font-size:13px;text-shadow:0 1px 4px #16251fb3}
+#visit-plan{z-index:2}
+@media(pointer:coarse){
+  /* Safari may composite a modal over an unblurred WebGL layer. */
+  body #dialog:has(.tour-picker),body #gallery-controls:has(#gallery-tour:not([hidden])){
+    background:rgb(240 239 234 / 94%);--field:rgb(255 255 255 / 66%)
+  }
+  .dark body #dialog:has(.tour-picker),.dark body #gallery-controls:has(#gallery-tour:not([hidden])){
+    background:rgb(20 32 48 / 95%);--field:rgb(83 100 126 / 42%)
+  }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  #visit{--ice:#faf8f1}
+  .dark #visit{--ice:#132130}
+}
+@media(max-width:1120px){
+  body main header .head-actions button#tour-shortcut{height:42px;font-size:13px;padding:0 14px}
+}
+@media(max-width:840px){
+  body main header .head-actions button#tour-shortcut{height:39px}
+}
+@media(max-width:679px){
+  body main header .head-actions button#tour-shortcut{height:33px;padding:0 12px;gap:6px;font-size:12px}
+  #tour-shortcut svg{width:16px;height:16px}
+  #dialog:has(.tour-picker){padding:17px}
+  .tour-units{gap:5px}
+  .tour-cover{padding:13px}
+  #visit .visit-heading{max-width:calc(100vw - 97px)}
+  #visit .visit-heading span{font-size:10px;gap:6px;letter-spacing:.045em}
+  #visit .visit-heading span:before{width:15px}
+  #visit .visit-heading small{font-size:12px}
+  #gallery-controls:has(#gallery-tour:not([hidden])){gap:3px}
+  #gallery-controls #gallery-tour{font-size:12px;padding:0 11px}
+  #gallery-controls:has(#gallery-tour:not([hidden])) #gallery-back{font-size:12px;padding:0 10px;gap:4px}
+}
+@media(max-width:374px){
+  body main header .head-actions button#tour-shortcut{height:29px;padding:0 9px}
+  #gallery-controls:has(#gallery-tour:not([hidden])) .gallery-label{display:none}
+  .tour-units{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-height:520px){
+  #visit .visit-heading small{margin-top:4px;font-size:11px}
+  .tour-cover{min-height:65px;padding:10px 13px}
+}

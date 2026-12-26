@@ -1,4 +1,5 @@
 import {icon} from './ui.js'
+import {unitFor} from './catalog.js'
 import {createPhotoStand} from './photoStand.js'
 import './gallery.css'
 
@@ -20,7 +21,6 @@ const albums={
   C01:[['c01-sala','Sala'],['c01-jardim','Jardim privativo'],['c01-entrada','Entrada'],
     ['c01-escada','Escada'],['c01-superior','Pavimento superior']]
 }
-const names={site:'Pátio da Serra','502':'Apartamento 502',C01:'Casa C01'}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const clamp=(value,max)=>Math.min(max,Math.max(0,value))
 const count=n=>String(n).padStart(2,'0')
@@ -47,10 +47,13 @@ export function createGallery(scene,refresh,onFocus,onBack){
   controls.hidden=true
   controls.innerHTML=`
     <button id="gallery-back">${icon('back',18)}Voltar</button>
-    <span class="gallery-title"></span>`
+    <span class="gallery-title"></span>
+    <button id="gallery-tour" hidden aria-haspopup="dialog">${icon('orbit',18)}Tour 3D</button>`
   document.body.append(controls)
   const back=controls.querySelector('#gallery-back'),title=controls.querySelector('.gallery-title')
+  const visit=controls.querySelector('#gallery-tour')
   const saved=new Map()
+  let selected
   let album,photos,columns=3,requested=3,index=0,first=0,position=0,focused=false,frame,gesture,dragged=false
 
   function loadAround(start){
@@ -72,7 +75,13 @@ export function createGallery(scene,refresh,onFocus,onBack){
     element.dataset.index=index
     element.dataset.first=first
     const key=photos[index][0]
-    title.textContent=names[album]+' · '+photos[index][1]
+    title.textContent=(selected?.name||'Pátio da Serra')+' · '+photos[index][1]+
+      (selected&&selected.tourId!==selected.id?' · Imagem ilustrativa':'')
+    visit.hidden=!selected
+    if(selected){
+      visit.dataset.action='photo-tour:'+key.split('-')[1]
+      visit.setAttribute('aria-label','Tour 3D de '+selected.name+' a partir de '+photos[index][1])
+    }
     label.textContent=count(index+1)+' / '+count(photos.length)
     prev.setAttribute('aria-disabled',(focused?index:first)===0)
     next.setAttribute('aria-disabled',focused?index===photos.length-1:first+columns===photos.length)
@@ -140,6 +149,7 @@ export function createGallery(scene,refresh,onFocus,onBack){
     else if(returnFocus)strip.children[index].focus({preventScroll:true})
   }
   window.addEventListener('keydown',e=>{
+    if(document.querySelector('dialog[open]'))return
     if((!focused&&!element.contains(e.target))||e.ctrlKey||e.metaKey||e.altKey)return
     if(e.key==='Escape'&&focused)onBack()
     else if(e.key==='ArrowLeft')step(-1)
@@ -189,7 +199,7 @@ export function createGallery(scene,refresh,onFocus,onBack){
   for(const type of ['pointerup','pointercancel','lostpointercapture'])strip.addEventListener(type,release)
   function resize(){
     cancelAnimationFrame(frame)
-    columns=stand.setAlbum(photos,requested)
+    columns=stand.setAlbum(photos,requested,selected?.mirrored)
     first=clamp(Math.max(index-columns+1,Math.min(index,first)),photos.length-columns)
     element.dataset.count=columns
     showState()
@@ -201,7 +211,8 @@ export function createGallery(scene,refresh,onFocus,onBack){
     if(photos&&columns!==Math.min(requested,photos.length))resize()
   }
   function setView(view){
-    const id=view.mode==='unit'&&Object.hasOwn(albums,view.id)?view.id:'site'
+    selected=view.mode==='unit'?unitFor(view.id):null
+    const id=selected?.id||'site'
     if(album===id)return
     if(album)saved.set(album,{index,first})
     cancelAnimationFrame(frame)
@@ -209,14 +220,14 @@ export function createGallery(scene,refresh,onFocus,onBack){
     element.classList.remove('dragging')
     if(photos)stand.hover(null)
     album=element.dataset.album=id
-    photos=albums[id]
+    photos=albums[selected?.tourId||'site']
     first=saved.get(id)?.first||0
     index=saved.get(id)?.index||0
     strip.replaceChildren(...photos.map(([key,name],i)=>{
       const button=document.createElement('button')
       button.className='gallery-open'
       button.dataset.index=i
-      button.setAttribute('aria-label','Focar foto de '+names[id]+' · '+name)
+      button.setAttribute('aria-label','Focar foto de '+(selected?.name||'Pátio da Serra')+' · '+name)
       button.onpointerenter=e=>{
         if(e.pointerType!=='touch'&&!gesture&&!focused)stand.hover(key)
       }

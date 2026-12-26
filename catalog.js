@@ -20,6 +20,9 @@ const homes=Object.keys(houses).map((id,index)=>({
   price:1680000+index*26000, status:['Disponível','Vendido','Reservado','Disponível'][index],plan:'C01'
 }))
 export const units = [...apartments,...homes].map(item=>({...item,
-  name:item.type+' '+item.id,visit:['502','C01'].includes(item.id),
+  name:item.type+' '+item.id,
+  // A shared set of photographs is independent from a modelled interior.
+  tourId:item.floor?'502':'C01',mirrored:item.side===1,
+  walk:['502','C01'].includes(item.id),
   amount:item.price.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})}))
 export const unitFor = id=>units.find(unit=>unit.id===id)

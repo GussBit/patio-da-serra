@@ -123,8 +123,10 @@ export function createFrost(renderer,invalidate){
     }
   }
   // Expanding a floor plan resizes the sheet without a window resize.
+  // Phones use native glass. Avoid measuring a second layout while the
+  // breadcrumbs and time controls are resizing behind a full-screen tour.
   const layout=new ResizeObserver(()=>{measure();invalidate()})
-  for(const node of [panel,tools,document.querySelector('#trail')])layout.observe(node)
+  const plates=[panel,tools,document.querySelector('#trail')]
   accessible.addEventListener('change',invalidate)
   for(const type of ['transitionrun','transitionend','transitioncancel'])tools.addEventListener(type,e=>{
     if(e.target!==tools||e.propertyName!=='right')return
@@ -137,7 +139,13 @@ export function createFrost(renderer,invalidate){
     if(use!==enabled){
       enabled=use
       surface.classList.toggle('shared-frost',use)
-      if(!use){small.setSize(1,1);soft.setSize(1,1)}
+      if(use){
+        for(const node of plates)layout.observe(node)
+        measure()
+      }else{
+        layout.disconnect()
+        small.setSize(1,1);soft.setSize(1,1)
+      }
     }
     if(!use)return
     let n=0

@@ -50,6 +50,7 @@ export function createTour(){
     <div class="visit-scene"></div>
     <div class="visit-heading" aria-live="polite" aria-atomic="true">
       <span></span><h2 id="visit-title"></h2>
+      <small hidden>Imagens ilustrativas</small>
     </div>
     <button class="visit-exit" aria-label="Voltar à ficha">${icon('x',19)}<span>Voltar à ficha</span></button>
     <button class="visit-map" aria-controls="visit-plan" aria-expanded="false">${icon('map',18)}<span>Ver planta</span></button>
@@ -71,7 +72,14 @@ export function createTour(){
     img.fetchPriority=priority
     img.draggable=false
     img.alt=route[key].alt
-    img.src=media['./visita/'+unit.id.toLowerCase()+'-'+key+'.webp']
+    if(unit.mirrored){
+      img.style.transform='scaleX(-1)'
+      if(key==='sala')img.alt='Sofá de linho à direita e varanda pela porta de correr aberta.'
+    }
+    if(unit.floor&&unit.id!==unit.tourId&&key==='varanda'){
+      img.alt='Vista ilustrativa da varanda sobre a piscina, o pergolado e os jardins.'
+    }
+    img.src=media['./visita/'+unit.tourId.toLowerCase()+'-'+key+'.webp']
     const job=img.decode().then(()=>img).catch(()=>{
       if(cache.get(key)===job)cache.delete(key)
       return null
@@ -98,7 +106,8 @@ export function createTour(){
     img.style.width=width+'px'
     img.style.height=height+'px'
     img.style.top=(h-height)/2+'px'
-    let focus=current.focus
+    const photoX=x=>unit.mirrored?1-x:x
+    let focus=photoX(current.focus)
     if(w>=h&&current.links.length>2)focus=.65
     pan.scrollLeft=width*focus-w/2
     const pins=[...frame.querySelectorAll('button')]
@@ -111,7 +120,7 @@ export function createTour(){
       const dx=pan.scrollLeft
       geometry.forEach(({link,pad,y},i)=>{
         const pin=pins[i]
-        const px=link.back&&link.to!=='escada'&&w<h?w/2:width*link.x-dx
+        const px=link.back&&link.to!=='escada'&&w<h?w/2:width*photoX(link.x)-dx
         const x=Math.min(w-pad,Math.max(pad,px))
         const off=px<pad-16?-1:px>w-pad+16?1:0
         pin.style.left=x+'px'
@@ -168,7 +177,8 @@ export function createTour(){
     const location=unit.floor?unit.floor+'º andar':level?'Área íntima':key==='escada'?'Entre andares':'Térreo'
     find('.visit-heading span').textContent=unit.name+' · '+location
     find('#visit-title').textContent=stop.title
-    plan.innerHTML=planGraphic(unit.id,level,stop.position)+'<small>Sua posição · '+stop.title+'</small>'
+    const [x,z]=stop.position
+    plan.innerHTML=planGraphic(unit.plan,level,[unit.mirrored?-x:x,z])+'<small>Sua posição · '+stop.title+'</small>'
     const adjacent=new Set(stop.links.map(link=>link.to))
     for(const cached of cache.keys())if(cached!==key&&!adjacent.has(cached))cache.delete(cached)
     for(const neighbor of adjacent)load(neighbor)
@@ -197,6 +207,7 @@ export function createTour(){
   })
   host.addEventListener('close',()=>{
     request++
+    delete host.dataset.stop
     current=null
     loading=false
     observer.disconnect()
@@ -205,11 +216,14 @@ export function createTour(){
     plan.replaceChildren()
     showPlan(false)
   })
-  function open(u,first='entrada'){
-    if(host.open||!routes[u.id])return
+  function open(u,first='entrada',backLabel='Voltar à ficha'){
+    if(host.open||!u||!routes[u.tourId])return
     unit=u
-    route=routes[u.id]
-    find('.visit-heading span').textContent='Visita por imagens'
+    route=routes[u.tourId]
+    exit.setAttribute('aria-label',backLabel)
+    exit.querySelector('span').textContent=backLabel
+    find('.visit-heading small').hidden=u.id===u.tourId
+    find('.visit-heading span').textContent='Tour 3D por imagens'
     find('#visit-title').textContent=u.name
     host.dataset.unit=u.id
     host.showModal()

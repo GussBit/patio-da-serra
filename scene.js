@@ -630,7 +630,7 @@ export function createScene(canvas, actions) {
     view={...data}
     const next=++ticket
     document.querySelector('#loading').hidden=true
-    if(view.mode==='unit'&&unitFor(view.id)?.visit){
+    if(view.mode==='unit'&&unitFor(view.id)?.walk){
       requestRooms().then(api=>{
         if(next===ticket)api.prefetch(data.id)
       }).catch(()=>{})

@@ -1,7 +1,7 @@
 import '@fontsource-variable/dm-sans'
 import './style.css'
 import { createScene } from './scene.js'
-import { $,icon,btn,tool,staticUI,pieces,modeNames,presets,planGraphic,rows,filters,sheet,labelFor } from './ui.js'
+import { $,icon,btn,tool,staticUI,pieces,modeNames,presets,planGraphic,rows,filters,sheet,labelFor,tourPicker } from './ui.js'
 import { units,unitFor,amenities } from './catalog.js'
 import { createTour } from './tour.js'
 import {createAtmospherePanel} from './atmospherePanel.js'
@@ -96,6 +96,10 @@ function draw(restore,replay=false){
   $('#search').setAttribute('aria-controls','panel')
   $('#search').setAttribute('aria-expanded',String(mode==='list'))
   const unit=unitFor(id), results=matched()
+  const shortcut=$('#tour-shortcut')
+  shortcut.setAttribute('aria-controls',unit?'visit':'dialog')
+  shortcut.title=unit?'Tour 3D por imagens de '+unit.name:'Tour 3D por imagens de todas as unidades'
+  shortcut.setAttribute('aria-label',shortcut.title)
   const section=unit?(unit.floor?'tower':'houses'):({isolated:'tower',amenity:'areas'}[mode]||mode)
   $('#modes').querySelectorAll('button').forEach(b=>{
     b.classList.toggle('active',b.dataset.action===section)
@@ -122,7 +126,7 @@ function draw(restore,replay=false){
     overline=floor?'Torre residencial':'Apartamentos'
     content='<div class="floor-action">'+(floor?btn('Isolar andar','isolate','layers','primary isolate'):'<p>Selecione um pavimento</p>')+
       '</div><div class="floors" role="group" aria-label="Pavimentos">'+[6,5,4,3,2,1].map(f=>
-      btn(f+'º andar'+(f===5?'<small>Visita virtual</small>':'')+icon('next',15),'floor:'+f,'',f===floor?'active':'')).join('')+'</div>'+
+      btn(f+'º andar'+icon('next',15),'floor:'+f,'',f===floor?'active':'')).join('')+'</div>'+
       (floor?'<div class="units-title">Apartamentos</div>'+rows(units.filter(u=>u.floor===floor),true):'')
   }else if(mode==='houses'){
     title='Casas'
@@ -176,12 +180,22 @@ function act(action){
   else if(key==='unit')go({mode:'unit',id:value,fromFilter:mode==='list'||!!state.fromFilter})
   else if(key==='poi')go({mode:'amenity',poi:value})
   else if(key==='hour')scene.changeHour(Number(value))
-  else if(key==='walk'&&unitFor(id)?.visit){
+  else if(key==='walk'&&unitFor(id)?.walk){
     scene.enter(id).catch(()=>tell('Não foi possível abrir o 3D. Tente novamente ou use as imagens.'))
   }
-  else if(key==='visit'&&unitFor(id)?.visit){
+  else if(key==='tours'&&!id){
     scene.preview(null)
-    tour.open(unitFor(id))
+    modalBox('Tour 3D por imagens',tourPicker())
+  }
+  else if(key==='visit'||key==='tours'||key==='photo-tour'){
+    // Keep the originating list, camera, filters and scroll in place.
+    const unit=unitFor(key==='visit'&&value?value:id)
+    if(!unit)return
+    scene.preview(null)
+    const fromPhoto=key==='photo-tour'
+    const backLabel=dialog.open?'Escolher outra unidade':fromPhoto?'Voltar à foto':
+      mode==='unit'?'Voltar à ficha':'Voltar à lista'
+    tour.open(unit,fromPhoto?value:'entrada',backLabel)
   }
   else if(key==='plus'||key==='minus')scene.zoom(key==='plus'?.83:1.2)
   else if(key==='center')scene.center()
@@ -199,7 +213,10 @@ function act(action){
 }
 let keyboardMode=false
 document.addEventListener('pointerdown',()=>keyboardMode=false)
-const previewTarget=target=>target?.closest?.('#markers button,#panel button[data-action]')?.dataset.action
+function previewTarget(target){
+  const action=target?.closest?.('#markers button,#panel button[data-action]')?.dataset.action
+  return action?.startsWith('visit:')?'unit:'+action.slice(6):action
+}
 for(const event of ['pointerover','focusin']){
   document.addEventListener(event,e=>{
     if(e.target.id==='site'){scene.preview(null);return}
@@ -231,10 +248,11 @@ const params=new URLSearchParams(location.search)
 const linked=params.get('unidade')
 if(unitFor(linked))state={mode:'unit',id:linked}
 draw()
-if(unitFor(linked)?.visit&&params.has('visita'))tour.open(unitFor(linked),params.get('visita'))
+if(unitFor(linked)&&params.has('visita'))tour.open(unitFor(linked),params.get('visita'))
 
 function modalBox(title,content){
-  dialog.innerHTML='<div class="panel-title"><h2>'+title+'</h2>'+tool('x','Fechar janela','close')+'</div>'+content
+  dialog.setAttribute('aria-labelledby','dialog-title')
+  dialog.innerHTML='<div class="panel-title"><h2 id="dialog-title">'+title+'</h2>'+tool('x','Fechar janela','close')+'</div>'+content
   if(!dialog.open)dialog.showModal()
 }
 function modalAction(key,value){
@@ -269,7 +287,7 @@ function modalAction(key,value){
       ['hand','Mover a maquete','Use dois dedos, Shift e arraste, o botão central do mouse ou as setas das bordas. Com o botão da mão em foco, use as setas do teclado.'],
       ['sunset','Mudar o horário','Deslize pela régua ou toque em um dos quatro ícones de luz.'],
       ['camera','Explorar as imagens','Toque nas fotos laterais para ampliá-las. Use Voltar para recuperar a vista anterior.'],
-      ['walk','Visitar um imóvel','Escolha o 502 no 5º andar ou a casa C01. Na visita, toque nos pontos para mudar de ambiente. Use Esc para voltar.'],
+      ['orbit','Tour 3D por imagens','Toque em Tour 3D no topo e escolha uma unidade. Use as setas sobre as imagens para mudar de ambiente e Esc para voltar.'],
     ]
     modalBox('Como explorar','<div class="guide">'+help.map(([name,title,text])=>
       '<div>'+icon(name,20)+'<div><strong>'+title+'</strong><p>'+text+'</p></div></div>').join('')+

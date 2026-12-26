@@ -2,6 +2,8 @@ import { createElement, Hand, MonitorCog, MoveHorizontal, Layers, Building2, Hou
   Camera, ChevronUp, ChevronDown, Plus, Minus, Scan, Box, ArrowLeft, ArrowUpRight, X, Share2, Expand, CalendarDays, Waves, Armchair, Leaf, Snowflake, Flower2, 
   ChevronRight, ChevronLeft, Mouse, Move3d, Rotate3d, Lightbulb, Footprints, Check, Copy, MapPin, Map, LayoutGrid,
   BedDouble, CarFront, Ruler, Focus, View, PanelTop, CircleHelp, LocateFixed, MousePointerClick } from 'lucide/dist/esm/lucide/src/lucide.js'
+import apartmentCover from './galeria/mini/502-sala.jpg'
+import houseCover from './galeria/mini/c01-sala.jpg'
 import { plans,roomCenter } from './plans.js'
 import { unitPoint } from './selection.js'
 import { unitFor,units,amenities } from './catalog.js'
@@ -21,6 +23,7 @@ export const modeNames={overview:'Visão geral',tower:'Apartamentos',houses:'Cas
 export const presets=[['Nascer do sol',6,'sunrise'],['Tarde',15,'sun'],['Pôr do sol',18,'sunset'],['Noite',21,'moon']]
 export function staticUI(){
   $('#modes').innerHTML=Object.entries(modeNames).map(([key,name],i)=>btn(name,key,['layers','building','house','trees'][i])).join('')
+  $('#tour-shortcut').innerHTML=icon('orbit',19)+'Tour 3D'
   $('#search').innerHTML=icon('sliders')+'Buscar imóveis'
   $('#full').innerHTML=icon('full',20)
   $('#hint').innerHTML=btn('','help','help','surface round')+'<span>Arraste para girar</span>'
@@ -50,7 +53,7 @@ export function pieces(data,results){
   })
   if(mode==='overview')return tower+homes+areaPins.join('')
   if(mode==='areas'||mode==='amenity')return areaPins.join('')
-  const tag=(unit,style='')=>pin(unitPoint(unit.id),'unit:'+unit.id,unit.floor?'':'house',unit.id,'short '+style,unit.visit?6:3,unit.id,unit.name)
+  const tag=(unit,style='')=>pin(unitPoint(unit.id),'unit:'+unit.id,unit.floor?'':'house',unit.id,'short '+style,3,unit.id,unit.name)
   if(mode==='houses')return units.filter(u=>!u.floor).map(u=>tag(u)).join('')
   if(mode==='list'&&results.length<units.length)return results.map(u=>tag(u,'matched')).join('')
   if(mode==='tower'){
@@ -68,8 +71,8 @@ export function pieces(data,results){
     const unit=unitFor(id)
     const others=data.fromFilter&&results.length<units.length?
       results.filter(u=>u.id!==id).map(u=>tag(u,'matched')).join(''):''
-    return pin(unitPoint(id),unit.visit?'visit':'expand',unit.visit?'camera':'expand',unit.floor?'Apto. '+id:'Casa '+id,
-      'short selected',20,id,(unit.visit?'Visitar por imagens':'Ampliar planta')+' · '+unit.name)+others
+    return pin(unitPoint(id),'visit','orbit','Tour 3D · '+id,
+      'short selected',20,id,'Tour 3D por imagens · '+unit.name)+others
   }
   if(mode==='isolated')return units.filter(u=>u.floor===floor).map(u=>
     pin([u.side===1?-20:-10,.60+(floor-1)*3.35,-7],'unit:'+u.id,'','Apto. '+u.id,'short',u.side*3)).join('')
@@ -101,9 +104,31 @@ export function planGraphic(planId,level,position=null) {
 }
 
 export function rows(result,open=false){
-  return result.map(u=>'<button data-action="unit:'+u.id+'" class="row"><span><strong>'+u.name+(u.visit?' <span class="tour" title="Visita por imagens">'+icon('camera',15)+'</span>':'')+'</strong><small>'+u.area+' m² · '+u.bedrooms+(u.bedrooms===1?' dormitório':' dormitórios')+'</small></span><span><span class="availability '+u.status+'">'+u.status+'</span><small>'+(open?'Abrir ficha':u.amount)+'</small></span>'+icon(open?'arrow':'next',16)+'</button>').join('') ||
+  return result.map(u=>'<div class="unit-row">'+
+    '<button data-action="unit:'+u.id+'" class="row" aria-label="Abrir ficha de '+u.name+' · '+u.status+' · '+u.amount+'">'+
+    '<span><strong>'+(u.floor?'Apto. '+u.id:u.name)+'</strong><small>'+u.area+' m² · '+u.bedrooms+' dorm.</small></span>'+
+    '<span><span class="availability '+u.status+'">'+u.status+'</span><small>'+(open?'Abrir ficha':u.amount)+'</small></span>'+
+    icon('next',14)+'</button>'+
+    '<button class="row-tour" aria-haspopup="dialog" aria-label="Tour 3D por imagens de '+u.name+'" data-action="visit:'+u.id+'">'+
+    icon('orbit',17)+'Tour 3D</button></div>').join('') ||
     '<p>Nenhum imóvel atende aos filtros atuais.</p>'
 }
+
+// The two thumbnails are fetched only when the chooser is displayed.
+export function tourPicker(){
+  function section(title,description,cover,items){
+    return '<section aria-label="'+title+'"><div class="tour-cover"><img src="'+cover+'" alt="">'+
+      '<div><h3>'+title+'</h3><small>'+description+'</small></div></div>'+
+      '<div class="tour-units">'+items.map(u=>
+        '<button aria-haspopup="dialog" data-action="visit:'+u.id+'" aria-label="Visitar '+u.name+'">'+u.id+'</button>'
+      ).join('')+'</div></section>'
+  }
+  return '<div class="tour-picker"><p>Escolha a unidade para iniciar a visita.</p>'+
+    section('Apartamentos','Entrada, sala e varanda',apartmentCover,units.filter(u=>u.floor))+
+    section('Casas','Jardim privativo e dois pavimentos',houseCover,units.filter(u=>!u.floor))+
+    '</div>'
+}
+
 export function filters(state){
   const fields=[
     ['type','Tipo',['Apartamento','Casa']],
@@ -124,13 +149,14 @@ export function sheet(unit,expanded){
   const facts=[['Área',unit.area+' m²'],['Dormitórios',unit.bedrooms],
     ['Pavimento',unit.floor?unit.floor+'º andar':'2 pavimentos']]
   return '<dl class="unit-facts">'+facts.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>'+
-    (unit.visit?btn('Visitar por imagens','visit','camera','primary wide'):btn('Agendar visita','schedule','date','primary wide'))+
+    btn('Tour 3D por imagens','visit','orbit','primary wide')+
     '<details class="unit-details"'+(expanded?' open':'')+'><summary>Planta e detalhes'+icon('down',16)+'</summary>'+
     tabs(unit)+
     '<button class="drawing" data-action="expand" title="Ampliar planta" aria-label="Ampliar planta">'+planGraphic(unit.plan,0)+'<span>'+icon('expand',17)+'</span></button>'+
     '<div class="amount">'+unit.amount+'<span class="availability '+unit.status+'">'+unit.status+'</span></div>'+
     '<small>'+unit.parking+(unit.parking===1?' vaga':' vagas')+'</small>'+
-    '<div class="actions">'+(unit.visit?btn('Visitar em 3D','walk','walk','secondary')+btn('Agendar visita','schedule','date','secondary'):'')+
+    '<div class="actions">'+(unit.walk?btn('Explorar em tempo real','walk','walk','secondary'):'')+
+    btn('Agendar visita','schedule','date','secondary')+
     btn('Compartilhar unidade','share','share','link')+'</div>'+detailsNote+'</details>'
 }
 

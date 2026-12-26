@@ -8,9 +8,10 @@ const tips=[[18,0],[9,0],[0,0],[10,14],[0,20],[-10,15],[-15,0],[0,-20]]
 
 // The strip lies on XZ. UV +V is local -Z, so the images always face the
 // sky, independent of camera pitch. Crop only the two ends during a swipe.
-function print(mesh,texture,start,end,photoDepth,left,right,lift){
+function print(mesh,texture,start,end,photoDepth,left,right,lift,mirror){
   const photoWidth=end-start
-  const u0=(left-start)/photoWidth,u1=(right-start)/photoWidth
+  const u0=mirror?(end-left)/photoWidth:(left-start)/photoWidth
+  const u1=mirror?(end-right)/photoWidth:(right-start)/photoWidth
   const uv=mesh.geometry.attributes.uv
   uv.setXY(0,u0,1).setXY(1,u1,1).setXY(2,u0,0).setXY(3,u1,0)
   uv.needsUpdate=true
@@ -66,7 +67,9 @@ export function createPhotoStand(scene,refresh){
     }
     liftFrame=requestAnimationFrame(update)
   }
-  function setAlbum(photos,n){
+  let mirrored=false
+  function setAlbum(photos,n,mirror=false){
+    mirrored=mirror
     const nextKeys=photos.map(([key])=>key)
     if(keys[0]!==nextKeys[0]){
       recent=nextKeys
@@ -135,7 +138,7 @@ export function createPhotoStand(scene,refresh){
           const start=Math.max(firstPrint.get(key),photoEntry.start+(count-1)*photoEntry.step)
           alpha=bezier(curve,T.MathUtils.clamp((introElapsed-start)/photoEntry.duration,0,1))
         }
-        print(mesh,texture,start,end,depth,left,right,(lifts.get(key)||0)-(1-alpha)*.8)
+        print(mesh,texture,start,end,depth,left,right,(lifts.get(key)||0)-(1-alpha)*.8,mirrored)
         mesh.material.opacity=alpha
         mesh.material.transparent=alpha<1
         mesh.material.depthWrite=alpha===1
