@@ -59,7 +59,7 @@
   --ice:rgb(29 44 66 / var(--glass-opacity));
   --panel:rgb(11 24 42 / var(--glass-opacity));
   --field:rgb(72 91 117 / var(--glass-opacity));
-  --depth:inset 0 1px 3px #ffffff25,0 12px 34px -6px #0209184d;
+  --depth:inset 0 1px 3px #ffffff20,0 2px 7px -2px #0209182b,0 9px 24px -8px #02091838;
   --haze:#02091832;
   --action-light:linear-gradient(125deg,rgb(82 108 128 / var(--glass-opacity)),rgb(59 87 98 / var(--glass-opacity)));
   --touch:#accde632;
@@ -366,28 +366,4 @@ body #search.primary:active{scale:.976}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
   #orbit-gizmo::before{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--ice)}
   body #search.primary,body #panel button.primary,body #dialog button.primary{background:var(--ice);color:var(--ink)}
-}
-
-
-
-/* Sample the resting glass shadow from a shared, transparent 2x sprite.
-   A 36px disc + 45px bleed on each side gives a 252px image. Leave a
-   2px strip in the middle to stretch on pills and stacks. The artwork
-   sits outside the hit area and does not need a pseudo-element. */
-@media (min-width:841px) and (min-height:466px) and (forced-colors:none) {
-  :root{--glass-depth-map:url('./glass-day.png')}
-  :root.dark{--glass-depth-map:url('./glass-night.png')}
-  .head-actions button,.tools>.round{--glass-d:48px}
-  .tools>.stack{--glass-d:44px}
-  @media(max-height:620px){.tools>.round,.tools>.stack{--glass-d:36px}}
-  #hint button{--glass-d:38px}
-  #site-gallery .gallery-nav button{--glass-d:32px}
-  #markers .marker{--glass-d:34px}
-  #markers .marker.amenity-pin{--glass-d:30px}
-  :is(.head-actions button,.tools:not(:has(#motion-toggle[aria-expanded=true]))>:is(.round,.stack),
-      #hint button,
-      #site-gallery .gallery-nav button,#markers .marker):not(.selected,.drawer-label,[aria-expanded=true],[aria-pressed=true]){
-    --depth:0 0 transparent;
-    border-image:var(--glass-depth-map) 125 / calc(var(--glass-d)*1.75) / calc(var(--glass-d)*1.25) stretch;
-  }
 }

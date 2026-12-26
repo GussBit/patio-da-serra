@@ -73,7 +73,7 @@ export function createSolarSurface(scene,labels,buttons){
   ctx.fill()
   const [gx,gy,gw,gh]=glowTile
   const lens=ctx.createRadialGradient(gx+gw/2,gy+gh/2,0,gx+gw/2,gy+gh/2,gw/2)
-  for(const [offset,opacity] of [[0,.75],[.36,.32],[.68,.1],[1,0]])lens.addColorStop(offset,'rgba(255,255,255,'+opacity+')')
+  for(const [offset,opacity] of [[0,.32],[.33,.21],[.65,.075],[.86,.015],[1,0]])lens.addColorStop(offset,'rgba(255,255,255,'+opacity+')')
   ctx.fillStyle=lens
   ctx.fillRect(gx,gy,gw,gh)
   const [rx,ry,rw,rh]=ringTile

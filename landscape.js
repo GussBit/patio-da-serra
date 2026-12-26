@@ -83,6 +83,7 @@ export function createLandscape({dusk,sunBearing}) {
   }
   const asphalt = new T.MeshStandardMaterial({roughness:.85,name:"Asfalto"})
   const stone = new T.MeshStandardMaterial({roughness:.86})
+  const roadPaint = new T.MeshStandardMaterial({roughness:.9,name:"Marcação viária"})
   const shadow = paintedMap(128,falloff)
   shadow.wrapS=shadow.wrapT=T.ClampToEdgeWrapping
   const ao = new T.MeshBasicMaterial({map:shadow, color:0x2a1f0d, transparent:true, opacity:.51,depthWrite:false})
@@ -233,12 +234,35 @@ export function createLandscape({dusk,sunBearing}) {
   }
   // Stop the road and traffic 2 cm inside the lawn to avoid coplanar faces.
   const entranceEdge=21.98, laneStart=-20.4
-  road(-.6,(laneStart+entranceEdge)/2,4.1,entranceEdge-laneStart)
-  road(.5,-19.15,52.8,3.6)
-  road(13.7,-.5,26.7,3.7)
-  roadway(-.6,-19.1,4.1,3.1,.171)
-  roadway(-.6,-.5,4.1,3.7,.171)
-  for(let z=1;z<20;z+=2) box(-.6,.172,z,.08,.012,.9,0xd8d1bb)
+  const mainX=-.6,mainWidth=4.1
+  const rear={x:.5,z:-19.15,width:52.8,depth:3.6}
+  const side={x:13.7,z:-.5,width:26.7,depth:3.7}
+  const crossing={z:15.78,depth:1.47}
+  road(mainX,(laneStart+entranceEdge)/2,mainWidth,entranceEdge-laneStart)
+  for(const branch of [rear,side])road(branch.x,branch.z,branch.width,branch.depth)
+  roadway(mainX,-19.1,mainWidth,3.1,.171)
+  roadway(mainX,side.z,mainWidth,side.depth,.171)
+
+  // Centre an even rhythm of dashes within each approach, leaving the
+  // intersections and pedestrian crossing free of overlapping lines.
+  function laneDashes(start,end,center,alongZ){
+    const count=Math.max(1,Math.round((end-start)/2)),step=(end-start)/count
+    const dash=Math.min(.9,step*.5)
+    for(let i=0;i<count;i++){
+      const at=start+step*(i+.5)
+      box(alongZ?center:at,.173,alongZ?at:center,
+        alongZ?.08:dash,.006,alongZ?dash:.08,0xd8d1bb,0,roadPaint)
+    }
+  }
+  const clearance=.3
+  laneDashes(rear.z+rear.depth/2+clearance,side.z-side.depth/2-clearance,mainX,true)
+  laneDashes(side.z+side.depth/2+clearance,crossing.z-crossing.depth/2-clearance,mainX,true)
+  laneDashes(crossing.z+crossing.depth/2+clearance,entranceEdge-clearance,mainX,true)
+  const left=mainX-mainWidth/2-clearance,right=mainX+mainWidth/2+clearance
+  laneDashes(rear.x-rear.width/2+clearance,left,rear.z,false)
+  for(const branch of [rear,side]){
+    laneDashes(right,branch.x+branch.width/2-clearance,branch.z,false)
+  }
   paved(-3.65,1,1.28,41,.16)
   paved(-15,-16.06,21,1.9)
   paved(-15,.97,22,1.35)
@@ -563,7 +587,7 @@ export function createLandscape({dusk,sunBearing}) {
   }
   group.add(gate)
   accessory=0
-  for(let i=0;i<7;i++) box(-2.3+i*.562,.18,15.78,.34,.02,1.47,ivory)
+  for(let i=0;i<7;i++) box(-2.3+i*.562,.18,crossing.z,.34,.02,crossing.depth,ivory)
   const vehicles=createSUVs([
     {id:++nextAccessory,x:16,z:-.5,color:0x434941,angle:Math.PI/2},
     {id:++nextAccessory,x:-13,z:-19.26,color:0xc4c6c2,angle:Math.PI/2},
@@ -654,7 +678,7 @@ export function createLandscape({dusk,sunBearing}) {
       mesh.userData.accessories=cell.map(([, ,id])=>id)
       cell.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
       mesh.receiveShadow=geo!==planeGeo && geo!==haloGeo && geo!==coneGeo
-      mesh.castShadow=mesh.receiveShadow && mat!==lamp && mat!==lens && mat!==mosaic && mat!==glass
+      mesh.castShadow=mesh.receiveShadow && mat!==lamp && mat!==lens && mat!==mosaic && mat!==glass && mat!==roadPaint
       if(geo===haloGeo)mesh.renderOrder=2
       if(geo===haloGeo||geo===coneGeo)nightOnly.push(mesh)
       detail.register(mesh,sector,geo===postGeo?levels:null,110,42,.84)
@@ -670,7 +694,7 @@ export function createLandscape({dusk,sunBearing}) {
   const furnishings=outdoor.finish()
   detail.register(furniture,'base')
   group.add(furniture,...furnishings.meshes,garden)
-  const receivers=new Set([asphalt,stone,grass,material,mosaic,furnishings.material,vehicles.mesh.material,moving.mesh.material,gatePaint,stripePaint])
+  const receivers=new Set([asphalt,roadPaint,stone,grass,material,mosaic,furnishings.material,vehicles.mesh.material,moving.mesh.material,gatePaint,stripePaint])
   garden.traverse(mesh=>{
     if(mesh.isMesh&&!mesh.material.transparent)receivers.add(mesh.material)
   })

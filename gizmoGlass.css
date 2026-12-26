@@ -21,7 +21,7 @@
   --glass-shade:#ae7dff;
   --glass-tint:rgb(21 32 48 / var(--glass-opacity));
   --glass-air:#e9ebff27;
-  --glass-ground:#060d2340;
+  --glass-ground:#060d232b;
   --glass-bounce:#90b2ca36;
 }
 #orbit-gizmo::before {
@@ -36,7 +36,7 @@
     radial-gradient(ellipse 61% 41% at 24% 7%,var(--glass-air),transparent 89%),
     radial-gradient(ellipse 51% 33% at 69% 95%,var(--glass-bounce),transparent),
     var(--glass-tint);
-  box-shadow:0 14px 36px -6px var(--glass-ground);
+  box-shadow:0 7px 25px -6px var(--glass-ground);
 }
 #orbit-gizmo .gizmo-sphere { stroke:url(#gizmo-rim);stroke-width:1;stroke-opacity:.4 }
 #orbit-gizmo .gizmo-front { opacity:.18 }

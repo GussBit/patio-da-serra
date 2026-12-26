@@ -155,9 +155,10 @@ export function createSolarCalendar(scene){
       labelPositions.push(p)
     })
     glow.setAttribute('transform','translate('+active.x+' '+active.y+') rotate('+Math.atan2(active.v,active.u)*180/Math.PI+')')
-    glow.setAttribute('rx',clamp(length/13,15,29))
-    glow.setAttribute('ry',25)
-    surface.light(active.x,active.y,active.depth,clamp(length/13,15,29)*2,50,Math.atan2(active.v,active.u))
+    const glowWidth=clamp(length/8,25,54)*2,glowHeight=55
+    glow.setAttribute('rx',glowWidth/2)
+    glow.setAttribute('ry',glowHeight/2)
+    surface.light(active.x,active.y,active.depth,glowWidth,glowHeight,Math.atan2(active.v,active.u))
     if(compact){
       drawCompactLegend()
       surface.finish(reveal)
