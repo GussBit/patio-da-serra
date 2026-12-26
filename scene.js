@@ -211,8 +211,9 @@ export function createScene(canvas, actions) {
       controls.hideGallery()
     }else{
       if(quality.current.cpu&&dragging?.moved&&++projectionFrame%2===0)return
-      markers.project(camera,width,height,view.mode,hover,architecture.slides,occupied=>
+      const markersMoving=markers.project(camera,width,height,view.mode,hover,architecture.slides,now,reduced,occupied=>
         controls?.project({camera,pose,width,height,occupied,selectionBox,now,reduced}))
+      if(markersMoving)invalidate()
     }
   }
   function invalidate() {

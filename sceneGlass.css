@@ -176,8 +176,7 @@ body :is(#search.primary,#panel .primary,#dialog .primary,#motion-editor .primar
 #markers .marker.selected svg{color:inherit;background:#ffffff28}
 #markers .marker.amenity-pin.selected{padding-left:4px}
 #markers .marker:focus-visible{outline:2px solid var(--outline);outline-offset:3px}
-/* The glass follows the projected surface. The caption remains a normal
-   text layer so it keeps its proportions and rasterizes cleanly. */
+/* The screen-space glass and lettering share the marker’s fixed footprint. */
 #markers .marker.amenity-pin.world-pin:not(.selected){
   width:max-content;padding:0 10px;
 }
@@ -193,8 +192,7 @@ body :is(#search.primary,#panel .primary,#dialog .primary,#motion-editor .primar
 }
 #markers .marker.world-pin[data-anchor-side]::before{
   display:block;content:'';position:absolute;inset:0;width:auto;height:auto;
-  z-index:-1;pointer-events:none;border-radius:inherit;transform-origin:0 0;
-  transform:var(--anchor-plate);
+  z-index:-1;pointer-events:none;border-radius:inherit;transform:none;
   background:var(--anchor-glass);box-shadow:var(--depth);
   -webkit-backdrop-filter:var(--anchor-blur);backdrop-filter:var(--anchor-blur);
 }

@@ -70,11 +70,11 @@ main:has(.area:hover,.area:focus-visible) #markers .amenity-pin.preview:not(.sel
   #markers .landmark svg{width:21px;height:21px;padding:4px}
 }
 
-/* The label and its hit area share a rigid transform. Only the
-   background plate receives the perspective of the site's plane. */
+/* Projection establishes the anchor. The rounded label stays in screen space. */
 #markers .marker.world-pin{
   left:0;top:0;translate:none;transform-origin:0 0;
 }
+#markers .world-pin[data-anchor-transition]{pointer-events:none}
 #markers .amenity-pin.world-pin:not(.selected){width:auto;padding:0 9px}
 #markers .amenity-pin.world-pin:not(.selected) span{
   position:static;padding:0;line-height:normal;box-shadow:none;background:none;color:inherit;

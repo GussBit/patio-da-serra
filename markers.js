@@ -26,112 +26,75 @@ function markerVolume(action,unit,floor,pos){
   return new Box3(new Vector3(pos.x-x,pos.y-.2,pos.z-z),new Vector3(pos.x+x,pos.y+.2,pos.z+z))
 }
 
-// Project the glass to its horizontal world-space rectangle. Text and
-// icons use a separate, uniform transform to stay readable in the browser.
-function planeTransform(points,width,height){
-  const [a,b,c,d]=points
-  const sx=b.x-c.x,sy=b.y-c.y,tx=d.x-c.x,ty=d.y-c.y
-  const dx=a.x-b.x+c.x-d.x,dy=a.y-b.y+c.y-d.y
-  const determinant=sx*ty-tx*sy
-  if(Math.abs(determinant)<.001)return null
-  const g=(dx*ty-tx*dy)/determinant,h=(sx*dy-dx*sy)/determinant
-  return 'matrix3d('+[
-    (b.x-a.x+g*b.x)/width,(b.y-a.y+g*b.y)/width,0,g/width,
-    (d.x-a.x+h*d.x)/height,(d.y-a.y+h*d.y)/height,0,h/height,
-    0,0,1,0,a.x,a.y,0,1,
-  ].join(',')+')'
-}
+const anchorCenter=new Vector3()
+const popOut=140,popIn=240
 
-function projectedOverlap(a,b){
-  // Compare the visible quadrilaterals after the broad bounding-box test.
-  for(const shape of [a,b]){
-    for(let i=0;i<shape.length;i++){
-      const first=shape[i],last=shape[(i+1)%shape.length]
-      const nx=first.y-last.y,ny=last.x-first.x
-      const pa=a.map(({x,y})=>nx*x+ny*y),pb=b.map(({x,y})=>nx*x+ny*y)
-      if(Math.max(...pa)<=Math.min(...pb)||Math.max(...pb)<=Math.min(...pa))return false
-    }
-  }
-  return true
-}
-
-const anchorCenter=new Vector3(),cameraPoint=new Vector3()
-const projectedCenter=new Vector3(),projectedWidth=new Vector3(),projectedHeight=new Vector3()
-const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>({u,v,p:new Vector3()}))
-function groundedMarker(entry,camera,width,height,slides,occupied){
-  const {volume,pin,w,h,unit,floor}=entry
+function markerAnchor(entry,camera,now,reduced){
+  const {volume}=entry
   volume.getCenter(anchorCenter)
   const dx=camera.position.x-anchorCenter.x,dz=camera.position.z-anchorCenter.z
   const yaw=Math.atan2(dx,dz)
   const side=(Math.round(yaw/quarter)+4)%4
   if(entry.face===undefined||Math.abs(Math.atan2(Math.sin(yaw-entry.face*quarter),Math.cos(yaw-entry.face*quarter)))>quarter/2+.12)entry.face=side
-  const [nx,nz]=gridFaces[entry.face]
+  const slope=(camera.position.y-volume.max.y)/Math.max(Math.hypot(dx,dz),.001)
+  entry.vertical=slope<(entry.vertical?sideViewExit:sideViewEnter)
+  const requested=entry.face*2+Number(entry.vertical)
+  if(reduced||entry.anchor===undefined){
+    entry.anchor=requested
+    entry.pop=null
+    return 1
+  }
+  let animation=entry.pop
+  if(animation&&!animation.entering&&now-animation.start>=popOut){
+    entry.anchor=requested
+    animation=entry.pop={entering:true,start:animation.start+popOut,from:0}
+  }
+  if(animation?.entering&&now-animation.start>=popIn)animation=entry.pop=null
+  let visible=1
+  if(animation){
+    const t=clamp((now-animation.start)/(animation.entering?popIn:popOut),0,1)
+    visible=animation.entering?1-(1-t)**3:animation.from*(1-t*t)
+  }
+  if(entry.anchor!==requested&&(!animation||animation.entering)){
+    entry.pop={entering:false,start:now,from:visible}
+  }
+  return visible
+}
+
+function groundedMarker(entry,camera,width,height,slides,occupied,visible){
+  const {volume,pin,w,h,unit,floor,anchor}=entry
+  const face=Math.floor(anchor/2),vertical=anchor%2===1
+  const [nx,nz]=gridFaces[face]
+  volume.getCenter(anchorCenter)
   const level=floor||unit?.floor
   anchorCenter.x+=level?slides[level]||0:0
   const span=Math.abs(nx)*(volume.max.x-volume.min.x)/2+Math.abs(nz)*(volume.max.z-volume.min.z)/2
-  anchorCenter.y=volume.max.y+.18
-  const eyeDepth=-cameraPoint.copy(anchorCenter).applyMatrix4(camera.matrixWorldInverse).z
-  if(eyeDepth<=camera.near)return null
-  const pixel=2*eyeDepth/(height*camera.projectionMatrix.elements[5])
-  // A shallow view picks an upright plaque on the same cardinal face.
-  // Hysteresis keeps the two fixed planes from flickering while orbiting.
-  const slope=(camera.position.y-anchorCenter.y)/Math.max(Math.hypot(dx,dz),.001)
-  const vertical=slope<(entry.vertical?sideViewExit:sideViewEnter)
-  entry.vertical=vertical
-  const gap=span+(vertical?.48:h*pixel*1.6+1.25)
+  const gap=span+(vertical?.62:2.45)
   anchorCenter.x+=nx*gap
   anchorCenter.z+=nz*gap
-  if(vertical)anchorCenter.y+=h*pixel+.44
+  anchorCenter.y=volume.max.y+(vertical?1.75:.18)
   if(!visiblePoint(camera,anchorCenter))return null
 
-  // Measure the two local axes at the anchored centre. Compensate for
-  // foreshortening on the plane, reducing the entire label at grazing angles.
-  projectedCenter.copy(anchorCenter).project(camera)
-  projectedWidth.copy(anchorCenter).add(cameraPoint.set(nz*pixel,0,-nx*pixel)).project(camera)
-  projectedHeight.copy(anchorCenter)
-    .add(cameraPoint.set(vertical?0:nx*pixel,vertical?-pixel:0,vertical?0:nz*pixel)).project(camera)
-  const wx=(projectedWidth.x-projectedCenter.x)*width,wy=(projectedWidth.y-projectedCenter.y)*height
-  const hx=(projectedHeight.x-projectedCenter.x)*width,hy=(projectedHeight.y-projectedCenter.y)*height
-  const widthSquared=wx*wx+wy*wy
-  const areaScale=Math.abs(wx*hy-wy*hx)
-  if(widthSquared<1e-6||areaScale<1e-6)return null
-  const correction=widthSquared/areaScale
-  const depthScale=Math.min(correction,3.4)
-  const compactPin=entry.action.startsWith('poi:')?.84:1
-  const platePixel=pixel*compactPin*(width<540?.9:1)
-  const shapeScale=platePixel*depthScale/correction
-  const halfWidth=(w+5)*shapeScale,halfHeight=(h+2)*platePixel*depthScale
-  const cx=(projectedCenter.x+1)*width/2,cy=(1-projectedCenter.y)*height/2
-  const angle=Math.atan2(wx<0?wy:-wy,Math.abs(wx))
-  const scale=Math.sqrt(widthSquared)*shapeScale/(2*pixel)
-  const cos=Math.cos(angle),sin=Math.sin(angle)
-  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
-  for(const {u,v,p} of corners){
-    const across=vertical?0:v*halfHeight
-    p.set(anchorCenter.x+u*nz*halfWidth+nx*across,
-      anchorCenter.y-(vertical?v*halfHeight:0),
-      anchorCenter.z-u*nx*halfWidth+nz*across).project(camera)
-    if(Math.abs(p.z)>1)return null
-    p.x=(p.x+1)*width/2
-    p.y=(1-p.y)*height/2
-    left=Math.min(left,p.x);right=Math.max(right,p.x)
-    top=Math.min(top,p.y);bottom=Math.max(bottom,p.y)
-  }
-  const quad=corners.map(({p})=>({x:p.x,y:p.y}))
-  const rect={left,right,top,bottom,quad}
-  if(right<0||left>width||bottom<0||top>height||
-    occupied.some(obstacle=>left<obstacle.right&&right>obstacle.left&&top<obstacle.bottom&&bottom>obstacle.top&&
-      (!obstacle.quad||projectedOverlap(quad,obstacle.quad))))return null
-  const localCorners=corners.map(({p})=>{
-    const x=p.x-cx,y=p.y-cy
-    return {x:w+(x*cos+y*sin)/scale,y:h+(y*cos-x*sin)/scale}
-  })
-  const plate=planeTransform(localCorners,w*2,h*2)
-  if(!plate)return null
-  pin.dataset.anchorSide=faceNames[entry.face]
+  // Only the anchor is projected. The entire button is rendered at its
+  // intrinsic dimensions in screen space, including its glass backing.
+  anchorCenter.project(camera)
+  if(Math.abs(anchorCenter.z)>1)return null
+  const x=(anchorCenter.x+1)*width/2,y=(1-anchorCenter.y)*height/2
+  const rect={left:x-w,right:x+w,top:y-h,bottom:y+h}
+  if(rect.right<0||rect.left>width||rect.bottom<0||rect.top>height||
+    occupied.some(o=>rect.left<o.right&&rect.right>o.left&&rect.top<o.bottom&&rect.bottom>o.top))return null
+  pin.dataset.anchorSide=faceNames[face]
   pin.dataset.anchorPlane=vertical?'side':'top'
-  pin.style.setProperty('--anchor-plate',plate)
-  pin.style.transform='translate('+cx+'px,'+cy+'px) rotate('+angle+'rad) scale('+scale+') translate('+(-w)+'px,'+(-h)+'px)'
+  const scale=.94+.06*visible
+  pin.style.transform='translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px) scale('+scale.toFixed(4)+') translate('+(-w)+'px,'+(-h)+'px)'
+  if(visible<.999){
+    pin.style.opacity=visible.toFixed(3)
+    pin.style.filter='blur('+((1-visible)*4).toFixed(2)+'px)'
+  }else{
+    pin.style.opacity=''
+    pin.style.filter=''
+  }
+  pin.toggleAttribute('data-anchor-transition',!!entry.pop)
   return rect
 }
 
@@ -256,6 +219,7 @@ export function createMarkers(onMeasure){
   let entries=[],obstacles=[]
   function measure(){
     onMeasure?.()
+    const previous=new Map(entries.map(entry=>[entry.pin,entry]))
     const pins=[...document.querySelectorAll('#markers [data-point]')]
     const hidden=pins.map(pin=>pin.hidden)
     for(const pin of pins){
@@ -270,7 +234,7 @@ export function createMarkers(onMeasure){
       const volume=!drawer&&markerVolume(action,owner,level,pos)
       pin.classList.toggle('world-pin',!!volume)
       const labelWidth=pin.matches('.amenity-pin:not(.selected)')&&!volume?pin.lastElementChild.offsetWidth:0
-      return {pin,index,action,pos,volume,
+      return {...previous.get(pin),pin,index,action,pos,volume,
         w:pin.offsetWidth/2,h:pin.offsetHeight/2,labelWidth,short:pin.classList.contains('short'),
         drawer,selected:pin.classList.contains('selected'),rank:Number(rank)||0,
         floor:level,unit:owner}
@@ -300,8 +264,9 @@ export function createMarkers(onMeasure){
       e.line=line
     }
   }
-  function project(camera,width,height,mode,hover,slides,reserve){
+  function project(camera,width,height,mode,hover,slides,now,reduced,reserve){
     glass.length=0
+    let animating=false
     const occupied=[...obstacles],grounded=[...obstacles],plan=mode==='isolated',active=document.activeElement
     for(const entry of entries){
       entry.hover=entry.action===hover
@@ -327,7 +292,9 @@ export function createMarkers(onMeasure){
         continue
       }
       if(entry.volume&&!plan){
-        const rect=groundedMarker(entry,camera,width,height,slides,grounded)
+        const visible=markerAnchor(entry,camera,now,reduced)
+        const rect=groundedMarker(entry,camera,width,height,slides,grounded,visible)
+        animating||=!!entry.pop
         pin.hidden=!rect
         line.hidden=true
         if(rect){
@@ -398,6 +365,7 @@ export function createMarkers(onMeasure){
       }else pin.style.translate=a.toFixed(2)+'px '+b.toFixed(2)+'px'
     }
     reserve?.(occupied)
+    return animating
   }
   return {measure,project,glass}
 }
