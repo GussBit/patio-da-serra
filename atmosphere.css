@@ -87,6 +87,13 @@
   .air-presets button{min-height:34px}
 }
 @media(max-width:374px){#air-toggle{width:29px;height:29px}}
+/* On touch WebKit, the composited canvas can skip the backdrop blur.
+   Tint only the sheet, leaving the buttons and their glass tokens intact. */
+@supports (-webkit-backdrop-filter:blur(1px)){
+  @media(pointer:coarse){
+    #air-panel{background-color:rgb(from var(--panel) r g b / 84%)}
+  }
+}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   #air-panel{background:#fafafa}
   .dark #air-panel{background:#142134}
