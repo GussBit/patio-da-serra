@@ -1,4 +1,4 @@
-import {Box3,Vector3} from 'three'
+import {Box3,MathUtils,Vector3} from 'three'
 import {houses,unitFor} from './catalog.js'
 import {buildingVolume,visiblePoint} from './selection.js'
 import './markers.css'
@@ -28,6 +28,7 @@ function markerVolume(action,unit,floor,pos){
 
 const anchorCenter=new Vector3()
 const popOut=140,popIn=240
+const {lerp,smoothstep}=MathUtils
 
 function markerAnchor(entry,camera,now,reduced){
   const {volume}=entry
@@ -61,7 +62,7 @@ function markerAnchor(entry,camera,now,reduced){
   return visible
 }
 
-function groundedMarker(entry,camera,width,height,slides,occupied,visible){
+function groundedMarker(entry,camera,width,height,slides,occupied,visible,appearance){
   const {volume,pin,w,h,unit,floor,anchor}=entry
   const face=Math.floor(anchor/2),vertical=anchor%2===1
   const [nx,nz]=gridFaces[face]
@@ -75,18 +76,30 @@ function groundedMarker(entry,camera,width,height,slides,occupied,visible){
   anchorCenter.y=volume.max.y+(vertical?1.75:.18)
   if(!visiblePoint(camera,anchorCenter))return null
 
-  // Only the anchor is projected. The entire button is rendered at its
-  // intrinsic dimensions in screen space, including its glass backing.
+  // The anchor follows the scene. The whole plaque stays on the screen
+  // axes with one uniform scale for both the lettering and the glass.
   anchorCenter.project(camera)
   if(Math.abs(anchorCenter.z)>1)return null
   const x=(anchorCenter.x+1)*width/2,y=(1-anchorCenter.y)*height/2
-  const rect={left:x-w,right:x+w,top:y-h,bottom:y+h}
+  const size=entry.focus&&pin.matches(':focus-visible')?1:appearance.size
+  const rect={left:x-w*size,right:x+w*size,top:y-h*size,bottom:y+h*size}
   if(rect.right<0||rect.left>width||rect.bottom<0||rect.top>height||
     occupied.some(o=>rect.left<o.right&&rect.right>o.left&&rect.top<o.bottom&&rect.bottom>o.top))return null
+  entry.center={x,y}
+  const pointer=appearance.target===entry?appearance.pointer:null
+  const dx=pointer?pointer.x-x:0,dy=pointer?pointer.y-y:0
+  const distance=Math.hypot(dx/(w*size+40),dy/(h*size+32))
+  const strength=pointer?appearance.attraction*(1-smoothstep(distance,.05,1)):0
+  const goalX=clamp(dx*.26,-11,11)*strength,goalY=clamp(dy*.26,-9,9)*strength
+  const aim=entry.magnet??={x:0,y:0,boost:0}
+  aim.x=lerp(aim.x,goalX,appearance.rate)
+  aim.y=lerp(aim.y,goalY,appearance.rate)
+  aim.boost=lerp(aim.boost,strength,appearance.rate)
+  entry.settling=Math.abs(aim.x-goalX)+Math.abs(aim.y-goalY)+12*Math.abs(aim.boost-strength)>.08
   pin.dataset.anchorSide=faceNames[face]
   pin.dataset.anchorPlane=vertical?'side':'top'
-  const scale=.94+.06*visible
-  pin.style.transform='translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px) scale('+scale.toFixed(4)+') translate('+(-w)+'px,'+(-h)+'px)'
+  const scale=size*(.94+.06*visible)*(1+.17*aim.boost)
+  pin.style.transform='translate('+(x+aim.x).toFixed(2)+'px,'+(y+aim.y).toFixed(2)+'px) scale('+scale.toFixed(4)+') translate('+(-w)+'px,'+(-h)+'px)'
   if(visible<.999){
     pin.style.opacity=visible.toFixed(3)
     pin.style.filter='blur('+((1-visible)*4).toFixed(2)+'px)'
@@ -214,9 +227,24 @@ function place(entry,x,y,lift,width,height,occupied,limit,underControl=false,sid
   return best
 }
 
-export function createMarkers(onMeasure){
+export function createMarkers(onMeasure,refresh){
   const glass=[]
-  let entries=[],obstacles=[]
+  let entries=[],obstacles=[],pointer,lastFrame,nearby=false
+  const main=document.querySelector('main')
+  function clearPointer(){
+    if(!pointer)return
+    pointer=null
+    if(nearby)refresh()
+  }
+  main.addEventListener('pointermove',event=>{
+    if(event.pointerType!=='mouse'||event.buttons||!event.target.closest('#site,#markers'))return clearPointer()
+    pointer={x:event.clientX,y:event.clientY}
+    if(nearby)refresh()
+  },{passive:true})
+  main.addEventListener('pointerleave',clearPointer)
+  main.addEventListener('pointerdown',clearPointer,{passive:true})
+  window.addEventListener('blur',clearPointer)
+
   function measure(){
     onMeasure?.()
     const previous=new Map(entries.map(entry=>[entry.pin,entry]))
@@ -264,9 +292,24 @@ export function createMarkers(onMeasure){
       e.line=line
     }
   }
-  function project(camera,width,height,mode,hover,slides,now,reduced,reserve){
+  function project(camera,width,height,mode,hover,slides,now,reduced,zoom,reserve){
     glass.length=0
     let animating=false
+    const size=lerp(.47,1,smoothstep(zoom,.86,2.14))
+    const attraction=reduced?0:smoothstep(zoom,1.46,2.2)
+    const rate=reduced?1:1-Math.exp(-clamp(now-(lastFrame??now-16),1,40)/67)
+    lastFrame=now
+    nearby=attraction>0
+    let target,best=1
+    if(pointer&&nearby){
+      for(const entry of entries){
+        if(!entry.volume||!entry.center||entry.pin.hidden)continue
+        const {x,y}=entry.center
+        const distance=Math.hypot((pointer.x-x)/(entry.w*size+40),(pointer.y-y)/(entry.h*size+32))
+        if(distance<best){best=distance;target=entry}
+      }
+    }
+    const appearance={size,attraction,rate,pointer,target}
     const occupied=[...obstacles],grounded=[...obstacles],plan=mode==='isolated',active=document.activeElement
     for(const entry of entries){
       entry.hover=entry.action===hover
@@ -293,8 +336,9 @@ export function createMarkers(onMeasure){
       }
       if(entry.volume&&!plan){
         const visible=markerAnchor(entry,camera,now,reduced)
-        const rect=groundedMarker(entry,camera,width,height,slides,grounded,visible)
-        animating||=!!entry.pop
+        const rect=groundedMarker(entry,camera,width,height,slides,grounded,visible,appearance)
+        animating||=!!entry.pop||!!(rect&&entry.settling)
+        if(!rect){entry.center=null;entry.magnet=null}
         pin.hidden=!rect
         line.hidden=true
         if(rect){

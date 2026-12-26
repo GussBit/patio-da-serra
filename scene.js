@@ -79,7 +79,7 @@ export function createScene(canvas, actions) {
   const lensEnvelope=new T.Box3()
   const browseBuildings=()=>view.mode==='overview'||view.mode==='list'||view.mode==='houses'
   const frost=createFrost(renderer,invalidate)
-  const markers=createMarkers(frost.measure)
+  const markers=createMarkers(frost.measure,invalidate)
   let controls,photoSession
   let results=[],hover=null
   function measure(){
@@ -211,7 +211,7 @@ export function createScene(canvas, actions) {
       controls.hideGallery()
     }else{
       if(quality.current.cpu&&dragging?.moved&&++projectionFrame%2===0)return
-      const markersMoving=markers.project(camera,width,height,view.mode,hover,architecture.slides,now,reduced,occupied=>
+      const markersMoving=markers.project(camera,width,height,view.mode,hover,architecture.slides,now,reduced,baseDistance(pose.offset)/pose.distance,occupied=>
         controls?.project({camera,pose,width,height,occupied,selectionBox,now,reduced}))
       if(markersMoving)invalidate()
     }

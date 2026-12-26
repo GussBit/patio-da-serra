@@ -195,15 +195,12 @@ export function createSiteControls(scene){
     }))
     return {w,h,width,height,buttons}
   }
-  function enableVisibleButtons(camera,width,height,depth,cx,cy,cos,sin){
+  function enableVisibleButtons(camera,width,height,depth,cx,cy){
     forward.set(0,0,-1).applyQuaternion(camera.quaternion)
     touchRay.origin.copy(camera.position)
     for(const {button,x:left,bw} of layout.buttons){
-      // Buttons are vertically centred. Rotate their local centres with
-      // the menu instead of forcing layout for every individual button.
-      const dx=left+bw/2-layout.width/2
-      const x=cx+dx*cos,y=cy+dx*sin
-      touchRay.direction.set(2*x/width-1,1-2*y/height,.5).unproject(camera).sub(camera.position).normalize()
+      const x=cx+left+bw/2-layout.width/2
+      touchRay.direction.set(2*x/width-1,1-2*cy/height,.5).unproject(camera).sub(camera.position).normalize()
       const occluded=residences.some(box=>touchRay.intersectBox(box,hit)&&
         hit.sub(camera.position).dot(forward)<depth-.1)
       button.classList.toggle('occluded',occluded)
@@ -260,7 +257,6 @@ export function createSiteControls(scene){
     edgeRight.set(anchor.x+dx,17.5,anchor.z+dz).project(camera)
     const runX=(edgeRight.x-edgeLeft.x)*width/2,runY=(edgeLeft.y-edgeRight.y)*height/2
     const length=Math.hypot(runX,runY)
-    const angle=Math.atan2(runX<0?-runY:runY,Math.abs(runX))
     if(group.hidden){group.hidden=false;layout=null}
     const compact=group.classList.contains('compact')
     const next=width<680||length<(compact?441:412)
@@ -274,14 +270,11 @@ export function createSiteControls(scene){
     group.classList.toggle('touch-projection',touch)
     group.style.opacity=reveal===1?'':String(reveal)
     group.inert=reveal<.85
-    group.style.transform='translate('+(x-w/2).toFixed(2)+'px,'+(y-h/2).toFixed(2)+'px) rotate('+angle.toFixed(5)+'rad)'
-    surface.position(camera,width,height,{x,y,angle,depth},layout,raised,reveal)
+    group.style.transform='translate('+(x-w/2).toFixed(2)+'px,'+(y-h/2).toFixed(2)+'px)'
+    surface.position(camera,width,height,{x,y,angle:0,depth},layout,raised,reveal)
     if(raised){occupied.push(group.getBoundingClientRect());return}
-    const cos=Math.cos(angle),sin=Math.sin(angle)
-    const halfWidth=(Math.abs(cos)*w+Math.abs(sin)*h)/2
-    const halfHeight=(Math.abs(sin)*w+Math.abs(cos)*h)/2
-    if(touch)enableVisibleButtons(camera,width,height,depth,x,y,cos,sin)
-    occupied.push({left:x-halfWidth,top:y-halfHeight,right:x+halfWidth,bottom:y+halfHeight})
+    if(touch)enableVisibleButtons(camera,width,height,depth,x,y)
+    occupied.push({left:x-w/2,top:y-h/2,right:x+w/2,bottom:y+h/2})
   }
   function setView(view){
     const unit=view.mode==='unit'
