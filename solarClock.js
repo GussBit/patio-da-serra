@@ -89,7 +89,9 @@ export function createSolarClock(initialSite=defaultSolarSite,now=new Date()){
       :12+6.7*clamp((instant-noon)/Math.max(1,set-noon),0,1)
     lastHour=hour
     lastState={site,date,seasons,shortcuts:events.shortcuts,times:events.times,azimuth,altitude,
-      sceneAzimuth:(azimuth+site.north)*Math.PI/180,phase,night}
+      // Scene bearings start at +Z. The site faces north along -Z, with
+      // east on +X, so geographic azimuth runs in the opposite direction.
+      sceneAzimuth:(180-azimuth+site.north)*Math.PI/180,phase,night}
     return lastState
   }
 

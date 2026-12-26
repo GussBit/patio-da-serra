@@ -1,4 +1,4 @@
-import {createSunGuides} from './sunGuides.js'
+import {createSunGuides,solarRadius} from './sunGuides.js'
 import {createRainField} from './rainField.js'
 import {climate,weather} from './weather.js'
 import {enabled as atmosphereOn} from './atmosphere.js'
@@ -32,7 +32,7 @@ const clamp=T.MathUtils.clamp
 const smooth=x=>x*x*(3-2*x)
 const motionMedia=matchMedia('(prefers-reduced-motion: reduce)')
 const angleTo=(current,goal)=>current+Math.atan2(Math.sin(goal-current),Math.cos(goal-current))
-const homeAngle=-.5
+const homeAngle=-.54
 
 export function createScene(canvas, actions) {
   let reduced=motionMedia.matches
@@ -58,12 +58,13 @@ export function createScene(canvas, actions) {
   const previewTime=Number(new URLSearchParams(location.search).get('hora'))
   let night=0,hour=previewTime>=firstClockHour&&previewTime<=lastClockHour?Math.round(previewTime*60)/60:defaultHour,view={},frame=0
   let move,timeMove,dragging,floorDrawing
+  let visualSolar,solarMove,displayHour=hour
   const drawings=new Map()
   let width=0,height=0
-  const initial={x:0,y:3.15,z:0, yaw:homeAngle,pitch:.46, distance:209, fov:16,offset:0,offsetX:0,offsetY:0,shiftX:0,shiftY:0}
+  const initial={x:0,y:3.15,z:0, yaw:homeAngle,pitch:.48, distance:209, fov:16,offset:0,offsetX:0,offsetY:0,shiftX:0,shiftY:0}
   let pose={...initial}
   const surface=createDirectSurface(renderer)
-  const sunGuides=createSunGuides(scene)
+  const sunGuides=createSunGuides(scene,invalidate)
   const highlight=createSelection(scene,buildings,land,renderer,reduced,surface)
   const updateOcclusion=createOcclusion(land,renderer,reduced)
   let warmed=false,projectionFrame=0
@@ -105,18 +106,23 @@ export function createScene(canvas, actions) {
     actions.preview(hover)
     invalidate()
   }
-  function baseDistance(offset=0) {
+  // Reserve room for the upright compass lettering outside the band.
+  // Fit the horizon in plan view separately, without shrinking the orbit.
+  function baseDistance(offset=0,top=false) {
     const usable=width-offset
-    const footprint=T.MathUtils.lerp(438,444,T.MathUtils.smoothstep(usable,590,940))
-    return Math.max(277+clamp((700-height)*.38,0,156),footprint*height/usable)
+    const diameter=top?Math.min(usable,height):usable
+    const margin=top&&height<=usable?56:clamp(diameter*.053,21,39)
+    const focal=height/(2*Math.tan(T.MathUtils.degToRad(initial.fov/2)))
+    const fit=solarRadius*focal/Math.max(1,diameter/2-margin)
+    if(top)return Math.max(fit,baseDistance(offset))
+    const horizontal=Math.hypot(fit,solarRadius*Math.cos(initial.pitch))
+    return Math.max(307+clamp((770-height)*.25,0,120),horizontal)
   }
   // Keep both sides of the solar ring inside the usable area as well as
   // the perimeter labels. Toggling guides must never move the camera.
+  const overviewPitch=()=>initial.pitch+.245*T.MathUtils.smoothstep(height/width,1.04,1.6)
   function overviewFrame(offset=0){
-    const usable=width-offset
-    return {distance:baseDistance(offset),offset,
-      offsetX:Math.min(usable*.015,32)*T.MathUtils.smoothstep(usable,480,760),
-      offsetY:clamp(height*.016,6,20)}
+    return {distance:baseDistance(offset),offset,offsetX:0,offsetY:0,pitch:overviewPitch()}
   }
   function fitSubject(shot,box,minimum){
     if(!box||width<1||height<1)return shot
@@ -275,7 +281,7 @@ export function createScene(canvas, actions) {
     if(blocks.changed)renderer.shadowMap.needsUpdate=true
     finishes.target(config,view,!!room,pose.distance,height)
     const uploads=finishes.pump()+blocks.ready
-    lighting.shadows(now,config,room?.id,!!timeMove||clockDrag)
+    lighting.shadows(now,config,room?.id,!!timeMove||!!solarMove||clockDrag)
     return {interior:!!room,arriving:!!move?.sequence,view:view.mode,room:room?.room,level:room?.level,hour,
       visible:stats.visible+(room?.visible||0),frustum:stats.frustum+(room?.frustum||0),
       occluded:stats.occluded+(room?.occluded||0),lods,uploads}
@@ -292,7 +298,7 @@ export function createScene(canvas, actions) {
     const rain=t===1?goal:T.MathUtils.lerp(fromRain,goal,smooth(t))
     if(rain!==weather.rain.value){
       weather.rain.value=rain
-      lighting(solarClock.sample(hour))
+      lighting(visualSolar)
     }
     if(rain>0&&!reduced&&weatherStamp!=null)
       weather.time.value+=clamp(now-weatherStamp,0,70)*.001
@@ -305,6 +311,7 @@ export function createScene(canvas, actions) {
     if(document.hidden)return
     telemetry.begin()
     const weatherMoving=stepWeather(now)
+    if(solarMove)advanceSun(now)
     if(timeMove){
       const t=clamp((now-timeMove.start)/timeMove.duration,0,1)
       setHour(T.MathUtils.lerp(timeMove.from,timeMove.to,smooth(t)),true)
@@ -320,7 +327,7 @@ export function createScene(canvas, actions) {
       const restoring=updateOcclusion(camera,null,now,null,0)
       const stats=selectContent(now,room)
       surface.draw(scene,camera)
-      if(restoring||room.moving||timeMove||weatherMoving)invalidate()
+      if(restoring||room.moving||timeMove||solarMove||weatherMoving)invalidate()
       telemetry.end(now,stats,!!frame||!!dragging||clockDrag||!!rooms?.dragging)
       return
     }
@@ -420,10 +427,12 @@ export function createScene(canvas, actions) {
       width,height,cut,reduced,detail,usePoint)
     actions.lensDepth?.(highlight.lensDepth())
     const exterior=!cut&&!move?.sequence
-    sunGuides(solarClock.sample(hour),width,height,pose.distance/baseDistance(pose.offset),exterior&&climate.guides)
+    const adjusting=controls?.adjustingSun||clockDrag||!!timeMove||!!solarMove
+    const guideMoving=sunGuides(visualSolar,width,height,pose.distance/baseDistance(pose.offset),
+      exterior,climate.guides,adjusting,now,reduced)
     rainField.update(camera,quality.current,night,exterior,reduced)
     const stats=selectContent(now)
-    const moving=!!(move||movingParts||navigating||timeMove||clockDrag||dragging)
+    const moving=!!(move||movingParts||navigating||timeMove||solarMove||clockDrag||dragging)
     planar.update(camera,now,hour,{skip:cut,moving,pass:telemetry.pass})
     const entering=highlight.draw(camera,now,hour,night,cut,reduced,moving)
     telemetry.pass('post')
@@ -438,7 +447,7 @@ export function createScene(canvas, actions) {
       requestAnimationFrame(()=>{if(!rooms?.active&&!document.hidden)highlight.warmup(camera)})
     }
     const falling=exterior&&!reduced&&weather.rain.value>0
-    if(timeMove||move||entering||fading||movingParts||navigating||refocusing||weatherMoving||falling)invalidate()
+    if(timeMove||move||entering||fading||movingParts||navigating||refocusing||weatherMoving||falling||guideMoving||solarMove)invalidate()
     if(trafficActive&&!frame)trafficTimer=setTimeout(invalidate,28)
     telemetry.end(now,stats,!!frame||!!dragging||clockDrag||!!rooms?.dragging)
   }
@@ -539,7 +548,34 @@ export function createScene(canvas, actions) {
       distance:goal.distance*1.23,fov:17.6}
     transition(goal,{opening:true})
   }
-  function setHour(next,animating=false) {
+  // Sliders report the requested value immediately. The light and its two
+  // guides share one visual sample, even when a drag reverses mid-flight.
+  function applySun(sample,shownHour){
+    visualSolar=sample
+    displayHour=shownHour
+    night=lighting(sample)
+    land.update(night)
+    buildings.update(night,shownHour,scene.environmentRotation.y)
+  }
+  function advanceSun(now){
+    const {from,to,origin,start,duration,calendar}=solarMove
+    solarMove.last=now
+    const t=clamp((now-start)/duration,0,1)
+    if(t===1||reduced){
+      solarMove=null
+      applySun(to,hour)
+      return
+    }
+    const u=1-(1-t)**3
+    const shown=T.MathUtils.lerp(origin,hour,u)
+    if(!calendar)return applySun(solarClock.sample(shown),shown)
+    // Blend the change of season along the shorter rotation across north.
+    const next={...to}
+    for(const k of ['altitude','phase','night'])next[k]=T.MathUtils.lerp(from[k],to[k],u)
+    next.sceneAzimuth=T.MathUtils.lerp(from.sceneAzimuth,angleTo(from.sceneAzimuth,to.sceneAzimuth),u)
+    applySun(next,shown)
+  }
+  function setHour(next,animating=false,calendar=false) {
     if(!animating){
       timeMove=null
       clockDrag=true
@@ -548,16 +584,22 @@ export function createScene(canvas, actions) {
     }
     hour=next
     const solar=solarClock.sample(hour)
-    night=lighting(solar)
+    if(!animating&&!reduced&&!rooms?.active&&visualSolar&&visualSolar!==solar){
+      const duration=calendar?230:clamp(105+Math.abs(displayHour-hour)*23,105,390)
+      const start=solarMove?.last??solarMove?.start??performance.now()
+      solarMove={from:visualSolar,to:solar,origin:displayHour,start,duration,calendar}
+    }else{
+      solarMove=null
+      applySun(solar,hour)
+    }
     actions.solar?.(solar)
-    land.update(night)
-    buildings.update(night,hour,scene.environmentRotation.y)
     actions.time(hour,solar)
-    controls?.setHour(hour,night,solar.shortcuts)
+    controls?.setHour(hour,solar.night,solar.shortcuts)
     if(!animating)invalidate()
   }
   function changeHour(to) {
-    timeMove={from:hour,to,start:performance.now(),duration:reduced?1:Math.min(3200,750+Math.abs(to-hour)*225)}
+    solarMove=null
+    timeMove={from:displayHour,to,start:performance.now(),duration:reduced?1:Math.min(3200,750+Math.abs(to-displayHour)*225)}
     invalidate()
   }
   function show(data,matches,restore,offset,replay=false) {
@@ -639,6 +681,7 @@ export function createScene(canvas, actions) {
     invalidate()
   }
   function resize(refit=true) {
+    const wasHomePitch=width>0&&Math.abs(pose.pitch-overviewPitch())<.0001
     width=canvas.clientWidth;height=canvas.clientHeight
     if(!width||!height)return
     resolution(quality.current)
@@ -655,7 +698,11 @@ export function createScene(canvas, actions) {
       return
     }
     if(view.mode){
-      if(['overview','list'].includes(view.mode)&&!pose.shiftX&&!pose.shiftY)Object.assign(pose,overviewFrame(offset))
+      if(['overview','list'].includes(view.mode)&&!pose.shiftX&&!pose.shiftY){
+        const top=pose.pitch>1.56
+        const fit=overviewFrame(offset)
+        Object.assign(pose,fit,{pitch:wasHomePitch?fit.pitch:pose.pitch,distance:top?baseDistance(offset,true):fit.distance})
+      }
       if(!pose.shiftX&&!pose.shiftY)pose.offset=offset
       interrupt()
       if(refit&&selectionBox){
@@ -1085,12 +1132,12 @@ export function createScene(canvas, actions) {
     solarState:()=>solarClock.sample(hour),
     setSolarDate(next){
       if(!solarClock.setDate(next))return false
-      setHour(hour,true);invalidate()
+      setHour(hour,false,true)
       return true
     },
     setSolarSite(next){
       if(!solarClock.setSite(next))return false
-      setHour(hour,true);invalidate()
+      setHour(hour,false,true)
       return true
     },
     refreshAtmosphere(){land.update(night);invalidate()},
@@ -1114,10 +1161,14 @@ export function createScene(canvas, actions) {
       const direction={x:Math.PI/2,'-x':-Math.PI/2,z:0,'-z':Math.PI}
       const shot={...pose,shiftX:0,shiftY:0,pitch:axis==='y'?Math.PI/2-.001:.13,
         yaw:axis==='y'?pose.yaw:angleTo(pose.yaw,direction[axis])}
+      if(axis==='y'&&view.mode==='overview'){
+        shot.distance=baseDistance(shot.offset,true)
+        shot.offsetY=0
+      }
       const bounds=selectedSubject&&(subjectBounds.get(selectedSubject)||selectionBox)
       transition(bounds?fitSubject(shot,bounds,Math.min(pose.distance,42)):shot)
     },
-    top:()=>transition({...pose,shiftX:0,shiftY:0,offsetY:0,offset:actions.offset(),pitch:1.569,yaw:angleTo(pose.yaw,0),distance:view.mode==='overview'?Math.max(216,baseDistance(0)):pose.distance}),
+    top:()=>transition({...pose,shiftX:0,shiftY:0,offsetY:0,offset:actions.offset(),pitch:1.569,yaw:angleTo(pose.yaw,0),distance:view.mode==='overview'?baseDistance(0,true):pose.distance}),
     center:()=>{
       const to=destination(view,actions.offset())
       zoomBox=null

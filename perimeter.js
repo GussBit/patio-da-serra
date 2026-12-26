@@ -123,6 +123,7 @@ export function createPerimeter(scene,calendar){
     }
     active={ids:new Set([e.pointerId]),node,touch:e.pointerType==='touch'}
     if(node===card&&!gallery.open)scene.pauseCamera()
+    if(node===dial||node===calendar.element||node.id==='slider')scene.refresh()
   },true)
   function release(e){
     if(!active?.ids.delete(e.pointerId))return
@@ -130,7 +131,7 @@ export function createPerimeter(scene,calendar){
     scene.refresh()
   }
   for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,release,true)
-  window.addEventListener('blur',()=>{active=null;edge.hide()})
+  window.addEventListener('blur',()=>{active=null;edge.hide();scene.refresh()})
   const watch=new ResizeObserver(()=>scene.measure())
   for(const selector of ['.tools','#time'])watch.observe(document.querySelector(selector))
 
@@ -234,7 +235,7 @@ export function createPerimeter(scene,calendar){
     reservePath(track,occupied)
     if(!holdCalendar){
       const dateEdge=travel-1
-      const path=timerPath(dateEdge,camera,width,height,area,[],undefined,{full:true,gap:width<680?24:28})
+      const path=timerPath(dateEdge,camera,width,height,area,[],undefined,{full:true,gap:width<680?16:28})
       calendar.frame(camera,width,height,displayReveal,dateEdge)
       calendar.setPath(path,area)
     }else camera.layers.enable(5)
@@ -247,8 +248,8 @@ export function createPerimeter(scene,calendar){
       const pixels=length*height/(2*pose.distance*Math.tan(pose.fov*Math.PI/360))
       const available=Math.min(right*.96,pixels)
       let next=5
-      while(next>1&&available*gallery.minimumFraction(next)<80)next--
-      if(!moving&&next!==columns&&(!columns||next<columns||available*gallery.minimumFraction(next)>92)){
+      while(next>1&&available*gallery.minimumFraction(next)<74)next--
+      if(!moving&&next!==columns&&(!columns||next<columns||available*gallery.minimumFraction(next)>86)){
         columns=next
         gallery.setCount(columns)
       }
@@ -268,5 +269,6 @@ export function createPerimeter(scene,calendar){
     spatial.setView(view)
   }
   return {group,spatialGroup:spatial.group,solarGroup:calendar.group,get hand(){return hand},get busy(){return !!busy()},project,bounds,setView,
+    get adjustingSun(){return active?.node===dial||active?.node===calendar.element||active?.node.id==='slider'},
     setHour(hour,night,shortcuts){arc.setShortcuts(shortcuts);arc.setHour(hour,night)},closeGallery,startIntro,revealIntro,get introPending(){return introPending},hideGallery:()=>{calendar.setPath(null);clockDisplay.hide();spatial.hide();position(0,false)}}
 }

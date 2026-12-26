@@ -110,7 +110,7 @@ export function createSolarCalendar(scene){
     if(!length)return
     surface.start()
     const mobile=area.right<680
-    const size=mobile?7.5:9,labelGap=mobile?15:19,seasonGap=mobile?38:47
+    const size=mobile?7.5:9,labelGap=mobile?13:19,seasonGap=mobile?31:47
     element.classList.toggle('compact-calendar',mobile)
     drawWeeks(mobile)
     const active=pointAt(selectedDate)

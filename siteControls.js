@@ -1,4 +1,4 @@
-import { Quaternion, Ray, Vector3 } from 'three'
+import { MathUtils, Quaternion, Ray, Vector3 } from 'three'
 import { btn, modeNames } from './ui.js'
 import { houses } from './catalog.js'
 import { buildingVolume } from './selection.js'
@@ -251,7 +251,16 @@ export function createSiteControls(scene){
     const depth=-anchorPoint.set(anchor.x,17.5,anchor.z).applyMatrix4(camera.matrixWorldInverse).z
     if(depth<=camera.near)return hide()
     anchorPoint.set(anchor.x,17.5,anchor.z).project(camera)
-    const x=(anchorPoint.x+1)*width/2,y=(1-anchorPoint.y)*height/2
+    let x=(anchorPoint.x+1)*width/2,y=(1-anchorPoint.y)*height/2
+    // In portrait the ribbon would otherwise sit directly on the north
+    // point. Move both the hit area and its glass into the free space above.
+    const portrait=MathUtils.smoothstep(height/width,1.08,1.45)
+    if(portrait){
+      const span=2*depth*Math.tan(camera.fov*Math.PI/360)*width/height
+      const lift=portrait*MathUtils.smoothstep(span,104,132)
+      x=MathUtils.lerp(x,width/2,lift)
+      y=MathUtils.lerp(y,Math.max(94,height*.5-width*.48),lift)
+    }
     const dx=Math.cos(anchor.angle)*21,dz=-Math.sin(anchor.angle)*21
     edgeLeft.set(anchor.x-dx,17.5,anchor.z-dz).project(camera)
     edgeRight.set(anchor.x+dx,17.5,anchor.z+dz).project(camera)

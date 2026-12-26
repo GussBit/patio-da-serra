@@ -138,7 +138,7 @@ function align(group,index,depth){
   const side=wrap(index),length=side%2?44.28:60.28
   // Keep the gap to the buildings. Fit the outer corners inside the solar
   // band without stretching the photographs on either side of a turn.
-  const inner=(side%2?30.14:22.14)+7.6, limit=solarRadius-3, half=stripWidth/2
+  const inner=(side%2?30.14:22.14)+7.6, limit=solarRadius-8, half=stripWidth/2
   // (inner + depth*s)^2 + (half*s)^2 = limit^2
   const a=half*half+depth*depth, b=inner*depth
   const scale=Math.min(length/stripWidth,(Math.sqrt(b*b+a*(limit*limit-inner*inner))-b)/a)
