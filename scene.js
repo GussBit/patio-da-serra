@@ -107,16 +107,16 @@ export function createScene(canvas, actions) {
   }
   function baseDistance(offset=0) {
     const usable=width-offset
-    const footprint=T.MathUtils.lerp(380,392,T.MathUtils.smoothstep(usable,590,940))
-    return Math.max(247+clamp((700-height)*.46,0,186),footprint*height/usable)
+    const footprint=T.MathUtils.lerp(438,444,T.MathUtils.smoothstep(usable,590,940))
+    return Math.max(277+clamp((700-height)*.38,0,156),footprint*height/usable)
   }
-  // Reserve a little more space on the right and below for the two
-  // physical edges. Keep this optical shift independent of a sheet or pan.
+  // Keep both sides of the solar ring inside the usable area as well as
+  // the perimeter labels. Toggling guides must never move the camera.
   function overviewFrame(offset=0){
     const usable=width-offset
     return {distance:baseDistance(offset),offset,
-      offsetX:Math.min(usable*.073,102),
-      offsetY:clamp(height*.032,10,32)}
+      offsetX:Math.min(usable*.015,32)*T.MathUtils.smoothstep(usable,480,760),
+      offsetY:clamp(height*.016,6,20)}
   }
   function fitSubject(shot,box,minimum){
     if(!box||width<1||height<1)return shot

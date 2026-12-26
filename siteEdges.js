@@ -1,4 +1,5 @@
 import {Group,MathUtils,Vector3} from 'three'
+import {solarRadius} from './sunGuides.js'
 
 const {clamp,lerp,smootherstep}=MathUtils
 const quarter=Math.PI/2
@@ -135,8 +136,13 @@ export function reservePath(path,occupied,area){
 export const stripWidth=44.28
 function align(group,index,depth){
   const side=wrap(index),length=side%2?44.28:60.28
-  const scale=length/stripWidth
-  const radius=(side%2?30.14:22.14)+depth*scale/2+7.6
+  // Keep the gap to the buildings. Fit the outer corners inside the solar
+  // band without stretching the photographs on either side of a turn.
+  const inner=(side%2?30.14:22.14)+7.6, limit=solarRadius-3, half=stripWidth/2
+  // (inner + depth*s)^2 + (half*s)^2 = limit^2
+  const a=half*half+depth*depth, b=inner*depth
+  const scale=Math.min(length/stripWidth,(Math.sqrt(b*b+a*(limit*limit-inner*inner))-b)/a)
+  const radius=inner+depth*scale/2
   group.position.set(radius*Math.sin(side*quarter),-.84,radius*Math.cos(side*quarter))
   group.rotation.y=(side-2)*quarter
   group.scale.setScalar(scale)

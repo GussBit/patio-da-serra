@@ -2,7 +2,9 @@ import {BufferGeometry,DoubleSide,Float32BufferAttribute,MathUtils,Mesh,ShaderMa
 
 // The two circles intersect on the horizon. A centre below grade keeps
 // the meridian's crown in frame. Intersect it with the true solar ray.
-const radius=42, sink=10, ground=-.79
+// The outer corners of the clock and date sit about 52 m from the centre.
+export const solarRadius=56
+const radius=solarRadius, sink=30, ground=-.79
 const radians=Math.PI/180
 const reach=angle=>Math.hypot(radius,sink*Math.sin(angle))-sink*Math.sin(angle)
 
@@ -27,17 +29,17 @@ function drafting(){
     const d=reach(a)+dr
     return [0,ground+Math.sin(a)*d,Math.cos(a)*d]
   }
-  stroke(Array.from({length:241},(_,i)=>horizon(i*Math.PI/120)),.94,.29,0)
+  stroke(Array.from({length:241},(_,i)=>horizon(i*Math.PI/120)),10,.082,0)
   for(let i=0;i<36;i++){
     const a=i*Math.PI/18,major=i%9===0
-    stroke([horizon(a,radius-.09),horizon(a,radius+(major?.78:.29))],major?1.25:1,major?.46:.33,0)
+    stroke([horizon(a,radius-.24),horizon(a,radius+(major?.87:.34))],major?1.5:1.15,major?.24:.16,0)
   }
-  stroke(Array.from({length:141},(_,i)=>section(i*Math.PI/140)),1.02,.32,1)
+  stroke(Array.from({length:141},(_,i)=>section(i*Math.PI/140)),11,.094,1)
   for(let i=1;i<12;i++){
     const a=i*Math.PI/12
-    stroke([section(a,-.08),section(a,i%3===0?.55:.26)],1,.34,1)
+    stroke([section(a,-.18),section(a,i%3===0?.65:.3)],1.15,.17,1)
   }
-  stroke([[0,ground,radius-1.15],[0,ground,radius+.8]],1.6,.82,2)
+  stroke([[0,ground,radius-1.15],[0,ground,radius+.8]],2.1,.54,2)
   // Two camera-facing quads for the bearing and sun. No bitmap or DOM hitbox.
   for(const [id,extent] of [[3,3.1],[4,18]]){
     const k=pos.length/3
@@ -58,7 +60,7 @@ function drafting(){
 
 export function createSunGuides(scene){
   const uniforms={
-    uPixelStep:{value:new Vector2()},uBearing:{value:0},uNorth:{value:0},
+    uPixelStep:{value:new Vector2()},uBandScale:{value:1},uBearing:{value:0},uNorth:{value:0},
     uHeight:{value:0},uDistance:{value:0},uInk:{value:1}
   }
   const material=new ShaderMaterial({
@@ -68,7 +70,7 @@ export function createSunGuides(scene){
       attribute vec3 aTangent;
       attribute vec4 aPen;
       uniform vec2 uPixelStep;
-      uniform float uNorth,uBearing,uHeight,uDistance;
+      uniform float uNorth,uBearing,uHeight,uDistance,uBandScale;
       varying vec4 vPen;
       vec3 orient(vec3 p,float a){
         float c=cos(a),s=sin(a);
@@ -91,14 +93,15 @@ export function createSunGuides(scene){
         }else{
           vec4 dir=projectionMatrix*modelViewMatrix*vec4(orient(aTangent,bearing),0.);
           vec2 axis=(dir.xy*clip.w-clip.xy*dir.w)/uPixelStep;
-          float side=aPen.x*(aPen.y*.5+.72);
+          float halfWidth=aPen.y*.5*(aPen.y>3. ? uBandScale : 1.);
+          float side=aPen.x*(halfWidth+.72);
           offset=vec2(-axis.y,axis.x)/max(length(axis),.00001)*side;
-          vPen=vec4(side,aPen.y*.5,aPen.z,kind);
+          vPen=vec4(side,halfWidth,aPen.z,kind);
           if(kind==1.){
             float a=atan(p.y-(${ground}),p.z);
             float visibleArc=1.-smoothstep(uHeight-.009,uHeight+.009,a);
             vPen.z*=mix(1.,.56,smoothstep(1.32,2.7,a));
-            vPen.z+=visibleArc*.28;
+            vPen.z+=visibleArc*(aPen.y>3. ? .088 : .112);
             vPen.w+=visibleArc;
           }
         }
@@ -114,7 +117,9 @@ export function createSunGuides(scene){
         float alpha;
         vec3 ink;
         if(vPen.w<2.5){
-          alpha=(1.-smoothstep(vPen.y-.52,vPen.y+.52,abs(vPen.x)))*vPen.z;
+          // A translucent brushed band with a soft shoulder, no opaque centre line.
+          float feather=max(.55,.48*vPen.y);
+          alpha=(1.-smoothstep(vPen.y-feather,vPen.y+.55,abs(vPen.x)))*vPen.z;
           ink=mix(vec3(.073,.085,.082),bronze,max(vPen.w-1.,0.));
         }else{
           float r=length(vPen.xy);
@@ -142,6 +147,7 @@ export function createSunGuides(scene){
     mark.visible=strength>.001
     if(!mark.visible)return
     uniforms.uInk.value=strength
+    uniforms.uBandScale.value=MathUtils.clamp(Math.min(width/1180,height/800),.55,1.25)
     uniforms.uPixelStep.value.set(2/width,2/height)
     uniforms.uHeight.value=Math.max(0,elevation)
     uniforms.uDistance.value=reach(uniforms.uHeight.value)

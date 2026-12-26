@@ -247,8 +247,8 @@ export function createPerimeter(scene,calendar){
       const pixels=length*height/(2*pose.distance*Math.tan(pose.fov*Math.PI/360))
       const available=Math.min(right*.96,pixels)
       let next=5
-      while(next>1&&available*gallery.minimumFraction(next)<105)next--
-      if(!moving&&next!==columns&&(!columns||next<columns||available*gallery.minimumFraction(next)>117)){
+      while(next>1&&available*gallery.minimumFraction(next)<80)next--
+      if(!moving&&next!==columns&&(!columns||next<columns||available*gallery.minimumFraction(next)>92)){
         columns=next
         gallery.setCount(columns)
       }
