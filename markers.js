@@ -1,10 +1,86 @@
-import {Vector3} from 'three'
+import {Box3,Vector3} from 'three'
 import {houses,unitFor} from './catalog.js'
-import {visiblePoint} from './selection.js'
+import {buildingVolume,visiblePoint} from './selection.js'
 import './markers.css'
 
 const overlaps=(a,b)=>a.left<b.right+7 && a.right>b.left-7 && a.top<b.bottom+7 && a.bottom>b.top-7
 const clamp=(x,a,b)=>Math.min(b,Math.max(x,a))
+
+const quarter=Math.PI/2
+const gridFaces=[[0,1],[1,0],[0,-1],[-1,0]]
+const faceNames=['south','east','north','west']
+const housesVolume=new Box3()
+for(const id of Object.keys(houses))housesVolume.union(buildingVolume('unit:'+id))
+const amenitySpans={'poi:piscina':[8.22,3], 'poi:praca':[6.7,2.2], 'poi:jardim':[2.75,9.1]}
+
+function markerVolume(action,unit,floor,pos){
+  if(action==='houses')return housesVolume
+  const key=unit?'unit:'+unit.id:floor?'floor:'+floor:action
+  const built=buildingVolume(key)
+  if(built)return built
+  const span=amenitySpans[action]
+  if(!span)return null
+  const [x,z]=span
+  return new Box3(new Vector3(pos.x-x,pos.y-.2,pos.z-z),new Vector3(pos.x+x,pos.y+.2,pos.z+z))
+}
+
+// Map the readable DOM button onto the four projected corners of its
+// horizontal world-space rectangle. Its hit area follows the same quad.
+function planeTransform(points,width,height){
+  const [a,b,c,d]=points
+  const sx=b.x-c.x,sy=b.y-c.y,tx=d.x-c.x,ty=d.y-c.y
+  const dx=a.x-b.x+c.x-d.x,dy=a.y-b.y+c.y-d.y
+  const determinant=sx*ty-tx*sy
+  if(Math.abs(determinant)<.001)return null
+  const g=(dx*ty-tx*dy)/determinant,h=(sx*dy-dx*sy)/determinant
+  return 'matrix3d('+[
+    (b.x-a.x+g*b.x)/width,(b.y-a.y+g*b.y)/width,0,g/width,
+    (d.x-a.x+h*d.x)/height,(d.y-a.y+h*d.y)/height,0,h/height,
+    0,0,1,0,a.x,a.y,0,1,
+  ].join(',')+')'
+}
+
+const anchorCenter=new Vector3(),cameraPoint=new Vector3()
+const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>({u,v,p:new Vector3()}))
+function groundedMarker(entry,camera,width,height,slides,occupied){
+  const {volume,pin,w,h,unit,floor}=entry
+  volume.getCenter(anchorCenter)
+  const dx=camera.position.x-anchorCenter.x,dz=camera.position.z-anchorCenter.z
+  const yaw=Math.atan2(dx,dz)
+  const side=(Math.round(yaw/quarter)+4)%4
+  if(entry.face===undefined||Math.abs(Math.atan2(Math.sin(yaw-entry.face*quarter),Math.cos(yaw-entry.face*quarter)))>quarter/2+.12)entry.face=side
+  const [nx,nz]=gridFaces[entry.face]
+  const level=floor||unit?.floor
+  anchorCenter.x+=level?slides[level]||0:0
+  const span=Math.abs(nx)*(volume.max.x-volume.min.x)/2+Math.abs(nz)*(volume.max.z-volume.min.z)/2
+  anchorCenter.y=volume.max.y+.18
+  const eyeDepth=-cameraPoint.copy(anchorCenter).applyMatrix4(camera.matrixWorldInverse).z
+  if(eyeDepth<=camera.near)return null
+  const pixel=2*eyeDepth/(height*camera.projectionMatrix.elements[5])
+  const halfWidth=w*pixel,halfHeight=h*pixel*1.6
+  const gap=span+halfHeight+1.25
+  anchorCenter.x+=nx*gap
+  anchorCenter.z+=nz*gap
+  if(!visiblePoint(camera,anchorCenter))return null
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+  for(const {u,v,p} of corners){
+    p.set(anchorCenter.x+u*nz*halfWidth+v*nx*halfHeight,anchorCenter.y,
+      anchorCenter.z-u*nx*halfWidth+v*nz*halfHeight).project(camera)
+    if(Math.abs(p.z)>1)return null
+    p.x=(p.x+1)*width/2
+    p.y=(1-p.y)*height/2
+    left=Math.min(left,p.x);right=Math.max(right,p.x)
+    top=Math.min(top,p.y);bottom=Math.max(bottom,p.y)
+  }
+  const rect={left,right,top,bottom}
+  if(right<0||left>width||bottom<0||top>height||
+    occupied.some(obstacle=>left<obstacle.right&&right>obstacle.left&&top<obstacle.bottom&&bottom>obstacle.top))return null
+  const transform=planeTransform(corners.map(({p})=>p),w*2,h*2)
+  if(!transform)return null
+  pin.dataset.anchorSide=faceNames[entry.face]
+  pin.style.transform=transform
+  return rect
+}
 
 // Each candidate is on the actual residence, not merely inside its screen
 // bounds. Test visibility again for every alternate wall, roof or garden point.
@@ -135,13 +211,16 @@ export function createMarkers(onMeasure){
     }
     entries=pins.map((pin,index)=>{
       const {action,point,rank,unit,floor}=pin.dataset
-      const bounds=pin.getBoundingClientRect()
-      const labelWidth=pin.matches('.amenity-pin:not(.selected)')?pin.lastElementChild.getBoundingClientRect().width:0
-      return {pin,index,action,pos:new Vector3(...point.split(',').map(Number)),
-        w:bounds.width/2,h:bounds.height/2,labelWidth,short:pin.classList.contains('short'),
-        drawer:pin.classList.contains('drawer-label'),
-        selected:pin.classList.contains('selected'),rank:Number(rank)||0,
-        floor:Number(floor),unit:unit?unitFor(unit):null}
+      const pos=new Vector3(...point.split(',').map(Number))
+      const owner=unit?unitFor(unit):null,level=Number(floor)
+      const drawer=pin.classList.contains('drawer-label')
+      const volume=!drawer&&markerVolume(action,owner,level,pos)
+      pin.classList.toggle('world-pin',!!volume)
+      const labelWidth=pin.matches('.amenity-pin:not(.selected)')&&!volume?pin.lastElementChild.offsetWidth:0
+      return {pin,index,action,pos,volume,
+        w:pin.offsetWidth/2,h:pin.offsetHeight/2,labelWidth,short:pin.classList.contains('short'),
+        drawer,selected:pin.classList.contains('selected'),rank:Number(rank)||0,
+        floor:level,unit:owner}
     })
     const bounds=key=>document.querySelector(key).getBoundingClientRect()
     obstacles=['#trail','#hint','#panel','header','#motion-editor','#lens-editor']
@@ -170,7 +249,7 @@ export function createMarkers(onMeasure){
   }
   function project(camera,width,height,mode,hover,slides,reserve){
     glass.length=0
-    const occupied=[...obstacles],plan=mode==='isolated',active=document.activeElement
+    const occupied=[...obstacles],grounded=[...obstacles],plan=mode==='isolated',active=document.activeElement
     for(const entry of entries){
       entry.hover=entry.action===hover
       entry.focus=active===entry.pin
@@ -192,6 +271,17 @@ export function createMarkers(onMeasure){
       if(entry.drawer&&!entry.hover){
         if(!pin.hidden)pin.hidden=true
         if(!line.hidden)line.hidden=true
+        continue
+      }
+      if(entry.volume&&!plan){
+        const rect=groundedMarker(entry,camera,width,height,slides,grounded)
+        pin.hidden=!rect
+        line.hidden=true
+        if(rect){
+          pin.classList.toggle('preview',entry.hover)
+          occupied.push(rect)
+          grounded.push(rect)
+        }
         continue
       }
       let result,backup

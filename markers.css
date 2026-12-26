@@ -69,3 +69,14 @@ main:has(.area:hover,.area:focus-visible) #markers .amenity-pin.preview:not(.sel
   #markers .landmark{font-size:12px;height:30px;gap:5px;padding:0 8px 0 4px}
   #markers .landmark svg{width:21px;height:21px;padding:4px}
 }
+
+/* Grounded labels retain their measured box. Perspective comes from the
+   projected horizontal plane, including the button's pointer hit area. */
+#markers .marker.world-pin{
+  left:0;top:0;translate:none;transform-origin:0 0;
+}
+#markers .amenity-pin.world-pin:not(.selected){width:auto;padding:0 9px}
+#markers .amenity-pin.world-pin:not(.selected) span{
+  position:static;padding:0;line-height:normal;box-shadow:none;background:none;color:inherit;
+  opacity:1;visibility:visible;transform:none;
+}

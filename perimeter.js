@@ -205,7 +205,7 @@ export function createPerimeter(scene,calendar){
     const holdCalendar=calendar.dragging||active?.node===calendar.element
     const holdCard=gallery.dragging||gallery.open||active?.node===card
     const {side,travel,moving}=advance(pose.yaw,now,reduced,holdArc||holdCalendar||holdCard)
-    spatial.project(camera,width,height,area,occupied,travel,side,now,reduced,selectorFade)
+    spatial.project(camera,width,height,area,occupied,travel,side,selectorFade)
     if(shortcut.disabled!==!!moving)shortcut.disabled=!!moving
     if(moving)scene.refresh()
     if(dial.dataset.side!==sides[side]){
@@ -233,15 +233,9 @@ export function createPerimeter(scene,calendar){
     else clockDisplay.position(dial.querySelector('.arc-time').textContent,travel,displayReveal)
     reservePath(track,occupied)
     if(!holdCalendar){
-      const compact=width<680
-      const datePath=(edge,gap,minRun)=>timerPath(edge,camera,width,height,area,occupied,undefined,{gap,minRun})
-      let dateEdge=travel-1
-      let path=datePath(dateEdge,compact?24:28,compact?52:87)??datePath(dateEdge,18,compact?52:74)
-      if(!path){
-        dateEdge=travel-2
-        path=datePath(dateEdge,compact?24:28,compact?68:87)
-      }
-      calendar.frame(camera,width,height,displayReveal,dateEdge,track)
+      const dateEdge=travel-1
+      const path=timerPath(dateEdge,camera,width,height,area,[],undefined,{full:true,gap:width<680?24:28})
+      calendar.frame(camera,width,height,displayReveal,dateEdge)
       calendar.setPath(path,area)
     }else camera.layers.enable(5)
     calendar.reserve(occupied)

@@ -88,7 +88,7 @@ function visiblePath(path,area,obstacles,minRun){
   return best?.size>minRun?best.path:null
 }
 
-export function timerPath(travel,camera,width,height,area,obstacles,elevation=base,{minRun=106,gap=clamp(width*.025,25,35)}={}){
+export function timerPath(travel,camera,width,height,area,obstacles,elevation=base,{minRun=106,gap=clamp(width*.025,25,35),full=false}={}){
   const start=Math.floor(travel),t=travel-start
   function edge(index){
     const [x,z]=siteCorners[wrap(index)],[u,v]=siteCorners[wrap(index+1)]
@@ -114,12 +114,15 @@ export function timerPath(travel,camera,width,height,area,obstacles,elevation=ba
   const path=[]
   if(first)path.push(between(...first,t),first[1])
   if(next)path.push(next[0],between(...next,t))
-  return visiblePath(path,area,obstacles,minRun)
+  return full?path.length>1?path:null:visiblePath(path,area,obstacles,minRun)
 }
 
-export function reservePath(path,occupied){
+export function reservePath(path,occupied,area){
   for(let i=1;i<(path?.length||0);i++){
-    const a=path[i-1],b=path[i],n=Math.ceil(distance(a,b)/22)
+    const start=path[i-1],end=path[i]
+    const span=area?intersect(start,end,area,0):[0,1]
+    if(!span)continue
+    const a=between(start,end,span[0]),b=between(start,end,span[1]),n=Math.ceil(distance(a,b)/22)
     for(let j=0;j<=n;j++){
       const {x,y}=between(a,b,j/n)
       occupied.push({left:x-14,right:x+14,top:y-14,bottom:y+14})

@@ -1,7 +1,4 @@
-import {Box3,Ray,Vector3} from 'three'
 import {icon} from './ui.js'
-import {houses} from './catalog.js'
-import {buildingVolume} from './selection.js'
 import {daysInMonth} from './solarClock.js'
 import {reservePath} from './siteEdges.js'
 import {createSolarSurface} from './solarSurface.js'
@@ -17,11 +14,6 @@ const two=value=>String(value).padStart(2,'0')
 const dayMs=86_400_000
 const dayIndex=({year,month,day})=>(Date.UTC(year,month-1,day)-Date.UTC(year,0,1))/dayMs
 const daysInYear=year=>dayIndex({year,month:12,day:31})+1
-const scenery=[
-  new Box3(new Vector3(-30.14,-.94,-22.14),new Vector3(30.14,4.4,22.14)),
-  ...['tower',...Object.keys(houses).map(id=>'unit:'+id)].map(buildingVolume),
-]
-
 export function createSolarCalendar(scene){
   const element=document.createElement('aside')
   element.id='solar-calendar'
@@ -52,16 +44,6 @@ export function createSolarCalendar(scene){
   let previousDate,previousSeasons,path,area,pathKey,segments=[],length=0,drag,origin={x:0,y:0}
   let dateSlots=[],weekSlots=[],selectedDate=0,activeSeason,reveal=1,edgeTravel=0
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value))
-  const occlusionRay=new Ray(),hit=new Vector3(),forward=new Vector3()
-  let camera,viewportWidth,viewportHeight,clockPath
-
-  function covered(x,y,depth){
-    occlusionRay.origin.copy(camera.position)
-    occlusionRay.direction.set(x/viewportWidth*2-1,1-y/viewportHeight*2,.5)
-      .unproject(camera).sub(camera.position).normalize()
-    return scenery.some(box=>occlusionRay.intersectBox(box,hit)&&hit.sub(camera.position).dot(forward)<depth-.09)
-  }
-
   function paintRail(date,seasons){
     const size=daysInYear(date.year)-1,value=dayIndex(date)
     rail.max=size
@@ -127,10 +109,10 @@ export function createSolarCalendar(scene){
   function draw(){
     if(!length)return
     surface.start()
-    const compact=length<155,mobile=area.right<680
-    element.classList.toggle('compact-calendar',compact)
-    drawWeeks(compact)
-    const size=compact?8:9, labelGap=compact?11:14
+    const mobile=area.right<680
+    const size=mobile?7.5:9,labelGap=mobile?15:19,seasonGap=mobile?38:47
+    element.classList.toggle('compact-calendar',mobile)
+    drawWeeks(mobile)
     const active=pointAt(selectedDate)
     if(mobile)surface.hideDisplay()
     else{
@@ -138,102 +120,42 @@ export function createSolarCalendar(scene){
       const display=two(previousDate.day)+' '+monthLabels[previousDate.month-1]
       surface.display(display,seasonInfo[activeSeason.id][0],edgeTravel,reveal)
     }
-    const labelPositions=[]
-    ticks.forEach(({group,line,label},index)=>{
-      const p=pointAt(dateSlots[index]),isActive=group.hasAttribute('data-active'),r=isActive?6.5:4.5
+    const labels=[]
+    ticks.forEach(({group,label},index)=>{
+      const p=pointAt(dateSlots[index]),isActive=group.hasAttribute('data-active')
       const spread=(parseFloat(group.style.getPropertyValue('--spread'))||0)/100
-      surface.tick(p.x,p.y,p.depth,isActive?4:2.5,r*2,Math.atan2(p.v,p.u),isActive?1:spread)
-      group.setAttribute('transform','translate('+p.x+' '+p.y+')')
-      line.setAttribute('x1',p.v*r)
-      line.setAttribute('x2',-p.v*r)
-      line.setAttribute('y1',-p.u*r)
-      line.setAttribute('y2',p.u*r)
-      label.setAttribute('x',-p.v*labelGap)
-      label.setAttribute('y',p.u*labelGap)
-      label.setAttribute('text-anchor',p.v>.42?'end':p.v<-.42?'start':'middle')
-      label.setAttribute('font-size',size)
-      labelPositions.push(p)
+      surface.tick(p.x,p.y,p.depth,isActive?4:2.5,isActive?13:9,Math.atan2(p.v,p.u),isActive?1:spread)
+      // All captions use the same outward offset from their own tick.
+      // The depth buffer hides them when scenery crosses this line.
+      labels.push({index,label,x:p.x-p.v*labelGap,y:p.y+p.u*labelGap,depth:p.depth})
     })
-    glow.setAttribute('transform','translate('+active.x+' '+active.y+') rotate('+Math.atan2(active.v,active.u)*180/Math.PI+')')
+    // Very short projections cannot fit adjacent captions. Keep the slot
+    // fixed and suppress only the conflicting glyph, never its tick.
+    const shown=[]
+    const currentMonth=previousDate.month-1
+    const first=labels[currentMonth]
+    for(const candidate of [first,...labels.filter((_,index)=>index!==currentMonth)]){
+      const {index,label,x,y,depth}=candidate
+      const inFrame=x>=size&&x<=area.right-size&&y>=size&&y<=area.bottom-size
+      const fits=inFrame&&!shown.some(p=>Math.abs(x-p.x)<size*2.05&&Math.abs(y-p.y)<size*.9)
+      label.toggleAttribute('data-crowded',!fits)
+      if(fits){
+        shown.push(candidate)
+        surface.month(index,x,y,depth,size)
+      }
+    }
     const glowWidth=clamp(length/8,25,54)*2,glowHeight=55
     glow.setAttribute('rx',glowWidth/2)
     glow.setAttribute('ry',glowHeight/2)
     surface.light(active.x,active.y,active.depth,glowWidth,glowHeight,Math.atan2(active.v,active.u))
-    if(compact){
-      drawCompactLegend()
-      surface.finish(reveal)
-      return
-    }
-
-    const extension=mobile?6/length:0
-    const spacing=mobile?Math.min((length+12)/3,27):compact?Math.min(length*.22,23):25
-    const placed=[]
-    let limit=1+extension
-    previousSeasons.toReversed().forEach((season,index)=>{
-      const firstSlot=(3-index)*spacing/length-extension
-      const fraction=clamp(dayIndex(season)/Number(rail.max),firstSlot,limit)
-      const point=pointAt(fraction)
+    for(const season of previousSeasons){
+      const point=pointAt(dayIndex(season)/Number(rail.max))
+      const x=point.x-point.v*seasonGap,y=point.y+point.u*seasonGap
       const button=periods[season.id]
-      const offsets=compact?[46,59,73,88,105]:[47,60,75,92]
-      const around=[0,-14,14,-27,27,-39,39]
-      const candidates=around.flatMap(along=>offsets.map(offset=>screenPoint(point,offset,16,along)))
-      const separate=({x,y})=>placed.every(p=>Math.hypot(x-p.x,y-p.y)>25)
-      const visible=({x,y,depth})=>!covered(x,y,depth)&&!covered(x-6,y,depth)&&!covered(x+6,y,depth)
-      const clear=spot=>separate(spot)&&visible(spot)
-      const spot=candidates.find(clear)??candidates.find(separate)??candidates.at(-1)
-      placed.push(spot)
-      place(button,spot)
-      surface.season(season.id,spot.x,spot.y,spot.depth,compact?14:17,activeSeason===season,button.matches(':hover,:focus-visible'))
-      limit=fraction-spacing/length
-    })
-    const shown=[]
-    for(const [index,point] of labelPositions.entries()){
-      const offsets=[labelGap+6,25,35,46,60,76,96,117]
-      const around=[0,-9,9,-18,18,-28,28,-39,39]
-      const candidates=around.flatMap(along=>offsets.map(offset=>screenPoint(point,offset,13,along)))
-      const clear=({x,y,depth})=>!placed.some(p=>Math.abs(x-p.x)<23&&Math.abs(y-p.y)<15)&&
-        !shown.some(p=>Math.abs(x-p.x)<23&&Math.abs(y-p.y)<11)&&!covered(x,y,depth)
-      const label=candidates.find(clear)
-      ticks[index].label.toggleAttribute('data-crowded',!label)
-      if(label){
-        shown.push(label)
-        surface.month(index,label.x,label.y,label.depth,size)
-      }
+      place(button,{x,y})
+      surface.season(season.id,x,y,point.depth,mobile?14:17,activeSeason===season,button.matches(':hover,:focus-visible'))
     }
     surface.finish(reveal)
-  }
-
-  // When the projected edge is short, keep every caption in reading order
-  // in a compact legend. The entire block uses the depth of its rail anchor.
-  function drawCompactLegend(){
-    const anchor=pointAt(.73)
-    const monthSlots=monthLabels.map((_,i)=>({x:(i%6-2.5)*21,y:Math.floor(i/6)*14-17}))
-    const iconSlots=previousSeasons.map((_,i)=>({x:(i-1.5)*31,y:16}))
-    const candidates=[0,24,-24,48,-48,72,-72].flatMap(along=>
-      [54,72,90,108,126].map(offset=>screenPoint(anchor,offset,66,along))
-    )
-    const samples=[...monthSlots,...iconSlots]
-    const clockSegments=(clockPath??[]).slice(1).map((b,i)=>({a:clockPath[i],b}))
-    function crossesClock(x,y){
-      return clockSegments.some(({a,b})=>{
-        const dx=b.x-a.x,dy=b.y-a.y
-        const t=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1),0,1)
-        return Math.hypot(x-a.x-t*dx,y-a.y-t*dy)<32
-      })
-    }
-    const clear=({x,y,depth})=>y>32&&y<area.bottom-30&&samples
-      .every(slot=>!crossesClock(x+slot.x,y+slot.y)&&!covered(x+slot.x,y+slot.y,depth))
-    const center=candidates.find(clear)??candidates.at(-1)
-    monthSlots.forEach(({x,y},index)=>{
-      ticks[index].label.removeAttribute('data-crowded')
-      surface.month(index,center.x+x,center.y+y,center.depth,8.5)
-    })
-    previousSeasons.forEach((season,index)=>{
-      const button=periods[season.id],slot=iconSlots[index]
-      const x=center.x+slot.x,y=center.y+slot.y
-      place(button,{x,y})
-      surface.season(season.id,x,y,center.depth,14,activeSeason===season,button.matches(':hover,:focus-visible'))
-    })
   }
 
   function setPath(points,nextArea){
@@ -320,12 +242,7 @@ export function createSolarCalendar(scene){
     element.addEventListener(type,()=>{draw();scene.refresh()})
   }
   update(scene.solarState())
-  function frame(eye,width,height,opacity,travel,timePath){
-    clockPath=timePath
-    camera=eye
-    viewportWidth=width
-    viewportHeight=height
-    camera.getWorldDirection(forward)
+  function frame(camera,width,height,opacity,travel){
     surface.frame(camera,width,height)
     if(reveal!==opacity||edgeTravel!==travel){
       edgeTravel=travel
@@ -333,5 +250,5 @@ export function createSolarCalendar(scene){
       draw()
     }
   }
-  return {element,group:surface.group,frame,update,setPath,reserve:occupied=>reservePath(path,occupied),get dragging(){return drag!==undefined}}
+  return {element,group:surface.group,frame,update,setPath,reserve:occupied=>reservePath(path,occupied,area),get dragging(){return drag!==undefined}}
 }

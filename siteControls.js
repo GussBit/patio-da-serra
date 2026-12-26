@@ -2,7 +2,7 @@ import { Quaternion, Ray, Vector3 } from 'three'
 import { btn, modeNames } from './ui.js'
 import { houses } from './catalog.js'
 import { buildingVolume } from './selection.js'
-import { timerPath } from './siteEdges.js'
+import { perimeterAnchor } from './perimeterDisplay.js'
 import { createMenuSurface } from './spatialMenuSurface.js'
 import './siteControls.css'
 import './gizmoGlass.css'
@@ -52,7 +52,7 @@ export function createSiteControls(scene){
   const modes=[...group.querySelectorAll('button')]
   const surface=createMenuSurface(scene.world,group,scene.refresh)
   const touchMenu=matchMedia('(pointer:coarse), (hover:none)')
-  let pose=null,lastFrame=0,hover=false,focus=false,raised=false
+  let hover=false,focus=false,raised=false
   function raise(){
     raised=!touchMenu.matches&&(hover||focus)
     group.classList.toggle('raised',raised)
@@ -75,7 +75,6 @@ export function createSiteControls(scene){
   function hide(){
     if(!group.hidden)group.hidden=true
     surface.hide()
-    pose=null
   }
 
   const gizmo=document.createElement('div')
@@ -244,82 +243,45 @@ export function createSiteControls(scene){
       dot.style.opacity=String(.94+.06*point.z)
     }
   }
-  function project(camera,width,height,area,occupied,travel,side,now,reduced,reveal=1){
+  const anchorPoint=new Vector3(),edgeLeft=new Vector3(),edgeRight=new Vector3()
+  function project(camera,width,height,area,occupied,travel,side,reveal=1){
     rotation.copy(camera.quaternion).invert()
     updateSphere()
 
-    // Use precisely the same edge projection, outward gap and obstacle
-    // clipping as the time ruler. Lift the far edge above the buildings.
-    const touch=touchMenu.matches
+    // The far side of the plinth supplies one central anchor. While the side
+    // changes, the anchor follows the same exterior corner as the displays.
+    const anchor=perimeterAnchor(travel+2,.5,4.6)
+    const depth=-anchorPoint.set(anchor.x,17.5,anchor.z).applyMatrix4(camera.matrixWorldInverse).z
+    if(depth<=camera.near)return hide()
+    anchorPoint.set(anchor.x,17.5,anchor.z).project(camera)
+    const x=(anchorPoint.x+1)*width/2,y=(1-anchorPoint.y)*height/2
+    const dx=Math.cos(anchor.angle)*21,dz=-Math.sin(anchor.angle)*21
+    edgeLeft.set(anchor.x-dx,17.5,anchor.z-dz).project(camera)
+    edgeRight.set(anchor.x+dx,17.5,anchor.z+dz).project(camera)
+    const runX=(edgeRight.x-edgeLeft.x)*width/2,runY=(edgeLeft.y-edgeRight.y)*height/2
+    const length=Math.hypot(runX,runY)
+    const angle=Math.atan2(runX<0?-runY:runY,Math.abs(runX))
     if(group.hidden){group.hidden=false;layout=null}
-    if(touch&&!layout)layout=measure()
-    const menuWidth=touch?layout.w:0
-    let longest
-    function projectedEdge(edge,elevation,obstacles,minLength){
-      const path=timerPath(edge,camera,width,height,area,obstacles,elevation)
-      let candidate
-      for(let i=1;i<(path?.length??0);i++){
-        const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y
-        const length=Math.hypot(dx,dy)
-        const angle=Math.atan2(dx<0?-dy:dy,Math.abs(dx))
-        // Keep the labels readable at steep camera angles.
-        if(Math.abs(angle)>Math.PI*.29)continue
-        const position={x:(a.x+b.x)/2,y:(a.y+b.y)/2,angle}
-        if(!candidate||length>candidate.length)candidate={a,b,...position,length}
-      }
-      return candidate?.length>=minLength?candidate:null
-    }
-    for(const elevation of [17.5,15.5]){
-      longest=projectedEdge(travel+2,elevation,occupied,touch?menuWidth+6:149)
-      if(longest)break
-    }
-    if(touch&&!longest){
-      for(const edge of [travel+2,travel+1,travel+3,travel]){
-        longest=projectedEdge(edge,17.5,[],menuWidth*.78)
-        if(longest)break
-      }
-      if(!longest)return hide()
-    }
-    if(group.dataset.side!==sides[side])group.dataset.side=sides[side]
-    group.classList.toggle('direct-menu',!longest)
-    group.classList.toggle('touch-projection',touch)
-    group.style.opacity=reveal===1?'':String(reveal)
-    if(group.inert!==(reveal<.85))group.inert=reveal<.85
-    if(!raised||!pose){
-      const compact=group.classList.contains('compact')
-      const next=!longest||longest.length<(compact?441:412)
-      if(next!==compact){group.classList.toggle('compact',next);layout=null}
-    }
+    const compact=group.classList.contains('compact')
+    const next=width<680||length<(compact?441:412)
+    if(next!==compact){group.classList.toggle('compact',next);layout=null}
     layout??=measure()
     const {w,h}=layout
-    const target=longest?{
-      x:longest.x,y:longest.y,
-      angle:longest.angle,depth:2/(1/longest.a.depth+1/longest.b.depth)
-    }:{x:(area.left+area.right)/2,y:Math.max(88,height*.19),angle:0,depth:camera.near*2}
-    const dt=Math.max(.001,Math.min(.05,(now-lastFrame)/1000))
-    lastFrame=now
-    let settling=false
-    if(!pose||reduced||(!raised&&Math.abs(pose.angle-target.angle)>.9))pose=target
-    else if(!raised){
-      const rate=1-Math.exp(-12*dt)
-      for(const key in target)pose[key]+=(target[key]-pose[key])*rate
-      settling=Math.abs(pose.x-target.x)+Math.abs(pose.y-target.y)>.35||
-        Math.abs(pose.angle-target.angle)>.001||Math.abs(pose.depth-target.depth)>.05
-      if(!settling)pose=target
-    }
-    group.style.transform='translate('+(pose.x-w/2).toFixed(2)+'px,'+(pose.y-h/2).toFixed(2)+'px) rotate('+pose.angle.toFixed(5)+'rad)'
-    if(longest)surface.position(camera,width,height,pose,layout,raised,reveal)
-    else surface.hide()
-    if(settling)scene.refresh()
-    // CSS applies a short lift animation only while the desktop menu is
-    // raised. During orbit we already know its entire transformed footprint.
+    if(x+w/2<area.left||x-w/2>area.right||y+h/2<area.top||y-h/2>area.bottom||Math.abs(anchorPoint.z)>1)return hide()
+    group.hidden=false
+    const touch=touchMenu.matches
+    group.dataset.side=sides[side]
+    group.classList.toggle('touch-projection',touch)
+    group.style.opacity=reveal===1?'':String(reveal)
+    group.inert=reveal<.85
+    group.style.transform='translate('+(x-w/2).toFixed(2)+'px,'+(y-h/2).toFixed(2)+'px) rotate('+angle.toFixed(5)+'rad)'
+    surface.position(camera,width,height,{x,y,angle,depth},layout,raised,reveal)
     if(raised){occupied.push(group.getBoundingClientRect());return}
-    const cos=Math.cos(pose.angle),sin=Math.sin(pose.angle)
-    const cx=pose.x+(layout.width-w)/2,cy=pose.y+(layout.height-h)/2
-    const dx=(Math.abs(cos)*layout.width+Math.abs(sin)*layout.height)/2
-    const dy=(Math.abs(sin)*layout.width+Math.abs(cos)*layout.height)/2
-    if(touch)enableVisibleButtons(camera,width,height,pose.depth,cx,cy,cos,sin)
-    occupied.push({left:cx-dx,top:cy-dy,right:cx+dx,bottom:cy+dy})
+    const cos=Math.cos(angle),sin=Math.sin(angle)
+    const halfWidth=(Math.abs(cos)*w+Math.abs(sin)*h)/2
+    const halfHeight=(Math.abs(sin)*w+Math.abs(cos)*h)/2
+    if(touch)enableVisibleButtons(camera,width,height,depth,x,y,cos,sin)
+    occupied.push({left:x-halfWidth,top:y-halfHeight,right:x+halfWidth,bottom:y+halfHeight})
   }
   function setView(view){
     const unit=view.mode==='unit'
