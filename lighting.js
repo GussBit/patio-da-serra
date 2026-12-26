@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {weather} from './weather.js'
 
 const palette = [
   // Hour, upper sky, sun, fill, bounce, sun/fill powers, elevation, IBL, horizon.
@@ -218,6 +219,7 @@ export function createLighting(scene,renderer) {
   const skyColor=new T.Color(),horizon=new T.Color()
   const contactDay=new T.Color(0x282317),contactNight=new T.Color(0x020814)
   let previousSky,previousHorizon,previousWarmth
+  const cloud=new T.Color(0x74879e),cloudEdge=new T.Color(0xbfcbd1),diffuseSky=new T.Color(0xe4eeff)
   const update=({phase:hour,night,altitude,sceneAzimuth:az})=>{
     const i=Math.max(1,skyKeys.findIndex(row=>row[0]>=hour))
     const a=skyKeys[i-1],b=skyKeys[i],alpha=(hour-a[0])/(b[0]-a[0])
@@ -225,7 +227,8 @@ export function createLighting(scene,renderer) {
     const elev=T.MathUtils.degToRad(altitude)
     const darkness=skyKeys.at(-1)
     direction.set(Math.sin(az)*Math.cos(elev),Math.sin(elev),Math.cos(az)*Math.cos(elev)).multiplyScalar(85)
-    ground.material.opacity=.165*(1-night)
+    const rain=weather.rain.value
+    ground.material.opacity=.165*(1-night)*(1-.72*rain)
     ground.visible=night<1
     contact.material.color.lerpColors(contactDay,contactNight,night)
     sun.color.lerpColors(a[2],b[2],alpha);sun.intensity=mix(5)*T.MathUtils.smoothstep(altitude,-.833,5)
@@ -236,6 +239,18 @@ export function createLighting(scene,renderer) {
     scene.environmentRotation.y=az
     skyColor.lerpColors(a[1],b[1],alpha).lerp(darkness[1],night)
     horizon.lerpColors(a[9],b[9],alpha).lerp(darkness[9],night)
+    // Diffuse light under cloud. Leave the astronomical direction, lamp
+    // schedule and the night palette intact. Zero rain is an exact bypass.
+    if(rain>0){
+      const day=rain*(1-night)
+      skyColor.lerp(cloud,.83*day)
+      horizon.lerp(cloudEdge,.84*day)
+      sun.color.lerp(diffuseSky,.88*day)
+      sun.intensity*=1-.87*rain
+      hemi.color.lerp(diffuseSky,.58*day)
+      hemi.intensity*=1+.13*day
+      scene.environmentIntensity*=1+.23*rain
+    }
     const luminance=skyColor.r*.2126+skyColor.g*.7152+skyColor.b*.0722
     lightTheme.value=T.MathUtils.smoothstep(luminance,.085,.26)
     const skyHex=skyColor.getHex(),endHex=horizon.getHex(),warmth=(night*100).toFixed(1)

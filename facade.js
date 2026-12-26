@@ -1,3 +1,4 @@
+import {weather} from './weather.js'
 import {mineralField,mineralGLSL} from './mineralField.js'
 import * as THREE from 'three'
 import { glassLight, recess } from './glazing.js'
@@ -150,6 +151,7 @@ export function architecturalMaterial(dusk,sunBearing) {
   material.addEventListener('dispose', () => map.dispose())
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms,mineralField(dusk).uniforms)
+    shader.uniforms.uRainCover = weather.rain
     shader.uniforms.uDusk = dusk
     shader.uniforms.uSunBearing = sunBearing
     shader.uniforms.uSurface = relief
@@ -181,7 +183,7 @@ export function architecturalMaterial(dusk,sunBearing) {
       varying vec2 vMetricUv;
       varying float vLamp, vGlass, vFinish, vStoneOffset;
       uniform sampler2D uSurface;
-      uniform float uDusk;
+      uniform float uDusk,uRainCover;
     ` + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
       vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
@@ -245,6 +247,24 @@ export function architecturalMaterial(dusk,sunBearing) {
           roughnessFactor=clamp(roughnessFactor+.11*deposit.x+.065*deposit.y,.48,.97);
         }
       }
+      // Top faces only. Keep walls, planted beds, glazed rooms and sheltered
+      // platforms dry. The thin water film reflects the local environment.
+      float rainSheen=0.;
+      if(uRainCover>0. && outward.y>.86 && vGlass==0. && vFinish<4.5 && vLamp<.05){
+        vec2 p=vWall.xz;
+        bool tower=vWall.w>2.5 && vWall.y>.2;
+        bool house=abs(vWall.w)>1.5 && abs(vWall.w)<2.5 && vWall.y>3.1;
+        float side=sign(vWall.w);
+        bool sheltered=tower
+          ? (vWall.y<2.94 && all(lessThan(abs(p-vec2(-1.84,-2.02)),vec2(4.25,2.47))))
+          : (vWall.y<4.02 && all(lessThan(abs(p-vec2(1.4*side,-2.52)),vec2(2.2,1.58))));
+        if((tower||house) && !sheltered){
+          float film=smoothstep(-.45,.7,sin(p.x*1.8+p.y)*sin(p.y*2.3-p.x*.4)+relief.g);
+          rainSheen=uRainCover*smoothstep(.86,.985,outward.y);
+          roughnessFactor=mix(roughnessFactor,min(roughnessFactor,mix(.29,.105,film)),rainSheen);
+          diffuseColor.rgb*=1.-(.19+.12*film)*rainSheen;
+        }
+      }
       // Resolve millimetre-scale relief in the local surface plane. The
       // hardware mip chain filters it back to a flat normal at site scale.
       vec3 tx=cross(dy,normal),ty=cross(normal,dx);
@@ -262,7 +282,7 @@ export function architecturalMaterial(dusk,sunBearing) {
     `).replace('#include <aomap_fragment>', `
       #include <aomap_fragment>
       reflectedLight.indirectDiffuse*=contact;
-      reflectedLight.indirectSpecular*=mix(contact,1.,.52);
+      reflectedLight.indirectSpecular*=mix(contact,1.,.52)*(1.+rainSheen*1.8);
       reflectedLight.directDiffuse*=mix(contact,1.,.69);
     `)
   }

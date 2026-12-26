@@ -700,7 +700,7 @@ export function createLandscape({dusk,sunBearing}) {
   })
   site.bake()
   receivers.forEach(site.apply)
-  const {roadReflection,configure}=finishLandscape(dusk,stone,grass,asphalt)
+  const {roadReflection,configure}=finishLandscape(dusk,stone,grass,asphalt,roadPaint,water)
   function prepare(camera,height,quality,view,renderer,visible){
     configure(quality)
     return detail.prepare(camera,height,quality,view,renderer,visible)

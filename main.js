@@ -69,9 +69,9 @@ function preview(action){
   }
 }
 const offset=()=>panel.hidden||matchMedia('(max-width: 679px)').matches?0:panel.offsetWidth+30
-let solarCalendar
-const scene=createScene($('#site'),{preview,tooltip,select:act,time:showTime,offset,solar:sample=>solarCalendar?.update(sample)})
-createAtmospherePanel(scene.refreshAtmosphere)
+let solarCalendar,atmospherePanel
+const scene=createScene($('#site'),{preview,tooltip,select:act,time:showTime,offset,solar:sample=>{solarCalendar?.update(sample);atmospherePanel?.solar(sample)}})
+atmospherePanel=createAtmospherePanel(scene.refreshAtmosphere,scene.solarState)
 solarCalendar=createSolarCalendar(scene)
 scene.setControls(createPerimeter(scene,solarCalendar))
 function go(next,replace=false) {

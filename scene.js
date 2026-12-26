@@ -1,3 +1,7 @@
+import {createSunGuides} from './sunGuides.js'
+import {createRainField} from './rainField.js'
+import {climate,weather} from './weather.js'
+import {enabled as atmosphereOn} from './atmosphere.js'
 import {createFrost} from './frost.js'
 import {createPlanar} from './planar.js'
 import {configureSUVs} from './suv.js'
@@ -59,10 +63,12 @@ export function createScene(canvas, actions) {
   const initial={x:0,y:3.15,z:0, yaw:homeAngle,pitch:.46, distance:209, fov:16,offset:0,offsetX:0,offsetY:0,shiftX:0,shiftY:0}
   let pose={...initial}
   const surface=createDirectSurface(renderer)
+  const sunGuides=createSunGuides(scene)
   const highlight=createSelection(scene,buildings,land,renderer,reduced,surface)
   const updateOcclusion=createOcclusion(land,renderer,reduced)
   let warmed=false,projectionFrame=0
   let rooms,roomsJob,ticket=0,culling=true,shadowTimeout,clockDrag=false
+  const rainField=createRainField(scene)
   const visibility=createVisibility(buildings,land,renderer,camera,()=>rooms?.active?rooms:null)
   const finishes=createFinishes(renderer,buildings,invalidate)
   const architecture=createBuildingMotion(buildings,land,renderer)
@@ -274,12 +280,31 @@ export function createScene(canvas, actions) {
       visible:stats.visible+(room?.visible||0),frustum:stats.frustum+(room?.frustum||0),
       occluded:stats.occluded+(room?.occluded||0),lods,uploads}
   }
-  let trafficTimer
+  let trafficTimer,weatherStamp,fadeStart,fromRain=0,toRain
+  function stepWeather(now){
+    const goal=atmosphereOn?climate.rain:0
+    if(toRain!==goal){
+      fadeStart=toRain===undefined?now-800:now
+      fromRain=weather.rain.value
+      toRain=goal
+    }
+    const t=reduced?1:clamp((now-fadeStart)/680,0,1)
+    const rain=t===1?goal:T.MathUtils.lerp(fromRain,goal,smooth(t))
+    if(rain!==weather.rain.value){
+      weather.rain.value=rain
+      lighting(solarClock.sample(hour))
+    }
+    if(rain>0&&!reduced&&weatherStamp!=null)
+      weather.time.value+=clamp(now-weatherStamp,0,70)*.001
+    weatherStamp=now
+    return t<1
+  }
   function render(now) {
     frame=0
     clearTimeout(trafficTimer)
     if(document.hidden)return
     telemetry.begin()
+    const weatherMoving=stepWeather(now)
     if(timeMove){
       const t=clamp((now-timeMove.start)/timeMove.duration,0,1)
       setHour(T.MathUtils.lerp(timeMove.from,timeMove.to,smooth(t)),true)
@@ -288,12 +313,14 @@ export function createScene(canvas, actions) {
     if(rooms?.active){
       frost.draw(width,height,markers.glass,false)
       planar.hide()
+      sunGuides(null,width,height,0,false)
+      rainField.update(camera,quality.current,night,false,reduced)
       land.traffic(now,false)
       const room=rooms.frame({now,width,height,hour,night,reduced,occlusion:culling,profile:quality.current.name})
       const restoring=updateOcclusion(camera,null,now,null,0)
       const stats=selectContent(now,room)
       surface.draw(scene,camera)
-      if(restoring||room.moving||timeMove)invalidate()
+      if(restoring||room.moving||timeMove||weatherMoving)invalidate()
       telemetry.end(now,stats,!!frame||!!dragging||clockDrag||!!rooms?.dragging)
       return
     }
@@ -392,6 +419,9 @@ export function createScene(canvas, actions) {
     const refocusing=highlight.focus(camera,now,pose,lensBox,usePoint?pinnedPoint:focusAnchor,
       width,height,cut,reduced,detail,usePoint)
     actions.lensDepth?.(highlight.lensDepth())
+    const exterior=!cut&&!move?.sequence
+    sunGuides(solarClock.sample(hour),width,height,pose.distance/baseDistance(pose.offset),exterior&&climate.guides)
+    rainField.update(camera,quality.current,night,exterior,reduced)
     const stats=selectContent(now)
     const moving=!!(move||movingParts||navigating||timeMove||clockDrag||dragging)
     planar.update(camera,now,hour,{skip:cut,moving,pass:telemetry.pass})
@@ -407,7 +437,8 @@ export function createScene(canvas, actions) {
       // is still in progress. The first useful frame has already submitted.
       requestAnimationFrame(()=>{if(!rooms?.active&&!document.hidden)highlight.warmup(camera)})
     }
-    if(timeMove||move||entering||fading||movingParts||navigating||refocusing)invalidate()
+    const falling=exterior&&!reduced&&weather.rain.value>0
+    if(timeMove||move||entering||fading||movingParts||navigating||refocusing||weatherMoving||falling)invalidate()
     if(trafficActive&&!frame)trafficTimer=setTimeout(invalidate,28)
     telemetry.end(now,stats,!!frame||!!dragging||clockDrag||!!rooms?.dragging)
   }

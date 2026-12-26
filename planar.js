@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {weather} from './weather.js'
 
 // The pool and asphalt differ by 28 mm. Share one reflection pass, clipping
 // just above the paving, and keep the normal environment for open sky.
@@ -6,6 +7,14 @@ const level=.164
 const receivers=[
   [-2.65,-20.4,1.45,21.98],[-25.9,-20.95,26.9,-17.35],[.35,-2.35,27.05,1.35],
 ].map(([x,z,u,v])=>new T.Box3(new T.Vector3(x,.15,z),new T.Vector3(u,.18,v)))
+
+// Only visit these extra receivers in rain. The top faces of the paths
+// and pool surround can reuse the road reflection and its clip plane.
+const paths=[
+  [-26.8,-17.1,-2.5,1.8],[-24.8,1.,-2.5,19.45],
+  [1.4,15.9,28.4,17.7],[14.2,-17.8,15.8,14.8],
+  [-26.4,-21,27.3,-17.3],[1.4,-2.4,27.6,1.4]
+].map(([x,z,u,v])=>new T.Box3(new T.Vector3(x,.13,z),new T.Vector3(u,.23,v)))
 
 function poolShader(material,reflection){
   const compile=material.onBeforeCompile
@@ -61,7 +70,7 @@ export function createPlanar(scene,renderer,land,buildings){
   const poolBox=new T.Box3(),worldBox=new T.Box3(),candidates=[]
   const point=new T.Vector4(),rect=new T.Box2()
   let target,unhook,enabled=false,mobile=false,busy=false
-  let last=-Infinity,lastHour,wasMoving=false
+  let last=-Infinity,lastHour,wasMoving=false,wasWet=false
 
   // A reflected object can only be seen through water or a wet road.
   // Project its cached bounds from the virtual eye onto the horizontal
@@ -170,7 +179,10 @@ export function createPlanar(scene,renderer,land,buildings){
     candidates.length=0
     if(surface?.visible&&frustum.intersectsBox(poolBox.setFromObject(surface)))candidates.push(poolBox)
     if(roadReflection)for(const r of receivers)if(frustum.intersectsBox(r))candidates.push(r)
+    const wet=weather.rain.value>0
+    if(wet&&roadReflection)for(const r of paths)if(frustum.intersectsBox(r))candidates.push(r)
     if(!candidates.length)return hide()
+    if(wet!==wasWet){last=-Infinity;wasWet=wet}
     // Reuse the previous world-space projection between updates. Capture
     // the last frame of every gesture and any discrete clock change.
     if(moving && now-last<(mobile?65:46))return
