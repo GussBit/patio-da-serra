@@ -1,0 +1,228 @@
+{
+  "facade": [
+    {
+      "file": "facade-512.ktx2",
+      "width": 512,
+      "bytes": 340868,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    },
+    {
+      "file": "facade-1024.ktx2",
+      "width": 1024,
+      "bytes": 1362517,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    }
+  ],
+  "oak": [
+    {
+      "file": "oak-512.ktx2",
+      "width": 512,
+      "bytes": 58220,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 2
+    },
+    {
+      "file": "oak-1024.ktx2",
+      "width": 1024,
+      "bytes": 178206,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 2
+    },
+    {
+      "file": "oak-2048.ktx2",
+      "width": 2048,
+      "bytes": 654320,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 4
+    }
+  ],
+  "oak-hr": [
+    {
+      "file": "oak-hr-512.ktx2",
+      "width": 512,
+      "bytes": 205177,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    },
+    {
+      "file": "oak-hr-1024.ktx2",
+      "width": 1024,
+      "bytes": 718831,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    },
+    {
+      "file": "oak-hr-2048.ktx2",
+      "width": 2048,
+      "bytes": 2595007,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 4
+    }
+  ],
+  "planks": [
+    {
+      "file": "planks-512.ktx2",
+      "width": 512,
+      "bytes": 58479,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 2
+    },
+    {
+      "file": "planks-1024.ktx2",
+      "width": 1024,
+      "bytes": 175025,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 2
+    },
+    {
+      "file": "planks-2048.ktx2",
+      "width": 2048,
+      "bytes": 644548,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 4
+    }
+  ],
+  "planks-hr": [
+    {
+      "file": "planks-hr-512.ktx2",
+      "width": 512,
+      "bytes": 211359,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    },
+    {
+      "file": "planks-hr-1024.ktx2",
+      "width": 1024,
+      "bytes": 780392,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    },
+    {
+      "file": "planks-hr-2048.ktx2",
+      "width": 2048,
+      "bytes": 2827646,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 4
+    }
+  ],
+  "stone": [
+    {
+      "file": "stone-512.ktx2",
+      "width": 512,
+      "bytes": 63097,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 2
+    },
+    {
+      "file": "stone-1024.ktx2",
+      "width": 1024,
+      "bytes": 181250,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 2
+    },
+    {
+      "file": "stone-2048.ktx2",
+      "width": 2048,
+      "bytes": 643639,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 4
+    }
+  ],
+  "stone-hr": [
+    {
+      "file": "stone-hr-512.ktx2",
+      "width": 512,
+      "bytes": 225249,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    },
+    {
+      "file": "stone-hr-1024.ktx2",
+      "width": 1024,
+      "bytes": 745459,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    },
+    {
+      "file": "stone-hr-2048.ktx2",
+      "width": 2048,
+      "bytes": 2528332,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 4
+    }
+  ],
+  "linen": [
+    {
+      "file": "linen-256.ktx2",
+      "width": 256,
+      "bytes": 15887,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 2
+    },
+    {
+      "file": "linen-512.ktx2",
+      "width": 512,
+      "bytes": 55297,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 2
+    },
+    {
+      "file": "linen-1024.ktx2",
+      "width": 1024,
+      "bytes": 171826,
+      "space": "srgb",
+      "encoding": "ETC1S",
+      "priority": 2
+    }
+  ],
+  "linen-hr": [
+    {
+      "file": "linen-hr-256.ktx2",
+      "width": 256,
+      "bytes": 25005,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    },
+    {
+      "file": "linen-hr-512.ktx2",
+      "width": 512,
+      "bytes": 88074,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    },
+    {
+      "file": "linen-hr-1024.ktx2",
+      "width": 1024,
+      "bytes": 314321,
+      "space": "linear",
+      "encoding": "UASTC",
+      "priority": 2
+    }
+  ]
+}
