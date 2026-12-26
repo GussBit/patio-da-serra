@@ -7,6 +7,8 @@ const overlaps=(a,b)=>a.left<b.right+7 && a.right>b.left-7 && a.top<b.bottom+7 &
 const clamp=(x,a,b)=>Math.min(b,Math.max(x,a))
 
 const quarter=Math.PI/2
+const sideViewEnter=Math.tan(20*Math.PI/180)
+const sideViewExit=Math.tan(27*Math.PI/180)
 const gridFaces=[[0,1],[1,0],[0,-1],[-1,0]]
 const faceNames=['south','east','north','west']
 const housesVolume=new Box3()
@@ -71,16 +73,23 @@ function groundedMarker(entry,camera,width,height,slides,occupied){
   const eyeDepth=-cameraPoint.copy(anchorCenter).applyMatrix4(camera.matrixWorldInverse).z
   if(eyeDepth<=camera.near)return null
   const pixel=2*eyeDepth/(height*camera.projectionMatrix.elements[5])
-  const gap=span+h*pixel*1.6+1.25
+  // A shallow view picks an upright plaque on the same cardinal face.
+  // Hysteresis keeps the two fixed planes from flickering while orbiting.
+  const slope=(camera.position.y-anchorCenter.y)/Math.max(Math.hypot(dx,dz),.001)
+  const vertical=slope<(entry.vertical?sideViewExit:sideViewEnter)
+  entry.vertical=vertical
+  const gap=span+(vertical?.48:h*pixel*1.6+1.25)
   anchorCenter.x+=nx*gap
   anchorCenter.z+=nz*gap
+  if(vertical)anchorCenter.y+=h*pixel+.44
   if(!visiblePoint(camera,anchorCenter))return null
 
   // Measure the two local axes at the anchored centre. Compensate for
   // foreshortening on the plane, reducing the entire label at grazing angles.
   projectedCenter.copy(anchorCenter).project(camera)
   projectedWidth.copy(anchorCenter).add(cameraPoint.set(nz*pixel,0,-nx*pixel)).project(camera)
-  projectedHeight.copy(anchorCenter).add(cameraPoint.set(nx*pixel,0,nz*pixel)).project(camera)
+  projectedHeight.copy(anchorCenter)
+    .add(cameraPoint.set(vertical?0:nx*pixel,vertical?-pixel:0,vertical?0:nz*pixel)).project(camera)
   const wx=(projectedWidth.x-projectedCenter.x)*width,wy=(projectedWidth.y-projectedCenter.y)*height
   const hx=(projectedHeight.x-projectedCenter.x)*width,hy=(projectedHeight.y-projectedCenter.y)*height
   const widthSquared=wx*wx+wy*wy
@@ -98,8 +107,10 @@ function groundedMarker(entry,camera,width,height,slides,occupied){
   const cos=Math.cos(angle),sin=Math.sin(angle)
   let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
   for(const {u,v,p} of corners){
-    p.set(anchorCenter.x+u*nz*halfWidth+v*nx*halfHeight,anchorCenter.y,
-      anchorCenter.z-u*nx*halfWidth+v*nz*halfHeight).project(camera)
+    const across=vertical?0:v*halfHeight
+    p.set(anchorCenter.x+u*nz*halfWidth+nx*across,
+      anchorCenter.y-(vertical?v*halfHeight:0),
+      anchorCenter.z-u*nx*halfWidth+nz*across).project(camera)
     if(Math.abs(p.z)>1)return null
     p.x=(p.x+1)*width/2
     p.y=(1-p.y)*height/2
@@ -118,6 +129,7 @@ function groundedMarker(entry,camera,width,height,slides,occupied){
   const plate=planeTransform(localCorners,w*2,h*2)
   if(!plate)return null
   pin.dataset.anchorSide=faceNames[entry.face]
+  pin.dataset.anchorPlane=vertical?'side':'top'
   pin.style.setProperty('--anchor-plate',plate)
   pin.style.transform='translate('+cx+'px,'+cy+'px) rotate('+angle+'rad) scale('+scale+') translate('+(-w)+'px,'+(-h)+'px)'
   return rect
