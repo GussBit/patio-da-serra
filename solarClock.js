@@ -5,6 +5,7 @@ export const defaultSolarSite={
 }
 export const firstClockHour=5,lastClockHour=22
 export const daysInMonth=(year,month)=>new Date(Date.UTC(year,month,0)).getUTCDate()
+export const solarSteps=96
 const dayMs=86_400_000
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value))
 const smoothstep=(value,min,max)=>{
@@ -42,6 +43,27 @@ export function createSolarClock(initialSite=defaultSolarSite,now=new Date()){
   let date={year,month,day},events
   let lastHour,lastState,seasons,seasonKey
 
+  function observe(instant){
+    const equatorial=Equator(Body.Sun,instant,observer,true,true)
+    const {azimuth,altitude}=Horizon(instant,observer,equatorial.ra,equatorial.dec)
+    // Scene bearings start at +Z, with geographical east on +X.
+    return {azimuth,altitude,sceneAzimuth:(180-azimuth+site.north)*Math.PI/180}
+  }
+
+  // Time, not altitude, orders the trail. Store unit rays in plot space so
+  // neither a north crossing nor a passage overhead can flip the curve.
+  function dailyPath(start,end){
+    const path=new Float32Array((solarSteps+1)*3)
+    for(let i=0;i<=solarSteps;i++){
+      const {sceneAzimuth:b,altitude}=observe(new Date(start+(end-start)*i/solarSteps))
+      const a=altitude*Math.PI/180
+      path[3*i]=Math.cos(a)*Math.sin(b)
+      path[3*i+1]=Math.sin(a)
+      path[3*i+2]=Math.cos(a)*Math.cos(b)
+    }
+    return path
+  }
+
   function rebuild(){
     const key=date.year+' '+site.timeZone+' '+(site.latitude<0)
     if(key!==seasonKey){
@@ -68,7 +90,9 @@ export function createSolarClock(initialSite=defaultSolarSite,now=new Date()){
       return clamp(Math.round(hour*60+minute+second/60)/60,firstClockHour,lastClockHour)
     }
     const shortcuts=[timeOfDay(rise,6),timeOfDay(afternoon,15),timeOfDay(set,18),timeOfDay(nightfall,21)]
-    events={rise,set,noon,shortcuts, times:Object.fromEntries(Object.entries({rise,noon,set})
+    const begin=rise&&(!set||rise<set)?+rise:+start
+    const finish=set&&(!rise||set>rise)?+set:+end
+    events={rise,set,noon,shortcuts,begin,finish,path:dailyPath(begin,finish),times:Object.fromEntries(Object.entries({rise,noon,set})
       .map(([key,time])=>[key,time?clock.format.format(time):'—']))}
     lastState=null
   }
@@ -77,8 +101,7 @@ export function createSolarClock(initialSite=defaultSolarSite,now=new Date()){
   function sample(hour){
     if(lastState&&hour===lastHour)return lastState
     const instant=clock.instant(date,hour)
-    const equatorial=Equator(Body.Sun,instant,observer,true,true)
-    const {azimuth,altitude}=Horizon(instant,observer,equatorial.ra,equatorial.dec)
+    const {azimuth,altitude,sceneAzimuth}=observe(instant)
     const night=1-smoothstep(altitude,-9,-1)
     const noon=events.noon??clock.instant(date,12)
     const beforeNoon=instant<noon
@@ -89,9 +112,8 @@ export function createSolarClock(initialSite=defaultSolarSite,now=new Date()){
       :12+6.7*clamp((instant-noon)/Math.max(1,set-noon),0,1)
     lastHour=hour
     lastState={site,date,seasons,shortcuts:events.shortcuts,times:events.times,azimuth,altitude,
-      // Scene bearings start at +Z. The site faces north along -Z, with
-      // east on +X, so geographic azimuth runs in the opposite direction.
-      sceneAzimuth:(180-azimuth+site.north)*Math.PI/180,phase,night}
+      sceneAzimuth,phase,night,path:events.path,
+      progress:clamp((instant-events.begin)/(events.finish-events.begin),0,1)}
     return lastState
   }
 

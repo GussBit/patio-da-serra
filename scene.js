@@ -569,10 +569,22 @@ export function createScene(canvas, actions) {
     const u=1-(1-t)**3
     const shown=T.MathUtils.lerp(origin,hour,u)
     if(!calendar)return applySun(solarClock.sample(shown),shown)
-    // Blend the change of season along the shorter rotation across north.
-    const next={...to}
-    for(const k of ['altitude','phase','night'])next[k]=T.MathUtils.lerp(from[k],to[k],u)
-    next.sceneAzimuth=T.MathUtils.lerp(from.sceneAzimuth,angleTo(from.sceneAzimuth,to.sceneAzimuth),u)
+    // Morph the track and follow it during a calendar change, even across
+    // the zenith. At night the sun is outside the daylight track.
+    const next={...to,path:new Float32Array(to.path.length)}
+    const mix=T.MathUtils.lerp
+    for(const k of ['altitude','phase','night','progress'])next[k]=mix(from[k],to[k],u)
+    for(let i=0;i<to.path.length;i++)next.path[i]=mix(from.path[i],to.path[i],u)
+    if(from.altitude>0&&to.altitude>0){
+      const last=next.path.length/3-1,step=next.progress*last
+      const i=Math.min(last-1,Math.floor(step))
+      const component=k=>mix(next.path[i*3+k],next.path[i*3+k+3],step-i)
+      const x=component(0),y=component(1),z=component(2)
+      next.altitude=T.MathUtils.radToDeg(Math.atan2(y,Math.hypot(x,z)))
+      next.sceneAzimuth=Math.atan2(x,z)
+    }else{
+      next.sceneAzimuth=mix(from.sceneAzimuth,angleTo(from.sceneAzimuth,to.sceneAzimuth),u)
+    }
     applySun(next,shown)
   }
   function setHour(next,animating=false,calendar=false) {
