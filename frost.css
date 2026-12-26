@@ -1,0 +1,9 @@
+main.shared-frost :is(.head-actions button,.tools>.round,.tools>.stack,#hint button,
+  #markers .marker,#site-gallery .gallery-nav button,#orbit-gizmo::before),
+main.shared-frost #orbit-gizmo::before,main.shared-frost #panel.surface,main.shared-frost #trail:not(:empty){
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+main.shared-frost :is(.head-actions button,.tools>.round,.tools>.stack,#hint button,#markers .marker,#site-gallery .gallery-nav button){
+  will-change:transform;
+}

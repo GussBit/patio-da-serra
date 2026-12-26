@@ -1,0 +1,27 @@
+#quality-box,#perf-panel{position:fixed;z-index:12;border-radius:20px;padding:16px;background:#fffefa;color:#29352b;box-shadow:0 14px 50px #13211426;border:1px solid #5260441e}
+#quality-box{right:var(--edge);top:88px;width:min(288px,94vw);max-height:calc(100dvh - 96px);overflow:auto}
+#quality-box strong{display:block;font-size:16px;letter-spacing:-.03em;margin:3px 8px 12px}
+#quality-box button{padding:10px 9px;border-radius:11px;width:100%;text-align:left;justify-content:space-between;font-weight:600}
+#quality-box button[data-quality][aria-pressed=true] small{color:inherit;opacity:.94}
+#quality-box button svg{visibility:hidden}
+#quality-box button[aria-pressed=true] svg{visibility:visible}
+#quality-box button:hover,#quality-box button[aria-pressed=true]{background:#e8ede2;color:#314329}
+#quality-box small,#quality-box output{display:block;font-size:12px;font-weight:420;opacity:.79;margin-top:3px}
+#quality-box output{border-top:1px solid #8884;padding:10px 3px 0;margin:9px 0 0;font-size:11px}
+#quality-box button:focus-visible,#quality-toggle:focus-visible,#perf-panel button:focus-visible{outline:2px solid #88a475;outline-offset:2px}
+#perf-panel{top:133px;left:var(--edge);width:min(338px,94vw);max-height:calc(100dvh - 151px);overflow:auto;font-size:12px;background:#13221df5;color:#f3f6e9;border:1px solid #ffffff20}
+#perf-panel .perf-title,#perf-panel .perf-row{display:flex;justify-content:space-between;align-items:center;gap:7px}
+#perf-panel .perf-title{font-size:15px;letter-spacing:-.02em}
+#perf-panel .perf-row{line-height:1.64;color:#bfcdc2}
+#perf-panel output{font-variant-numeric:tabular-nums;color:white}
+#perf-panel output.warn{color:#ffbd83}
+#perf-panel hr{margin:9px 0;border:0;border-top:1px solid #ffffff25}
+#perf-panel button{font-size:12px;border:1px solid #ffffff33;border-radius:12px;padding:5px 8px;color:white}
+#perf-panel button:hover{background:#ffffff17}
+#perf-panel .perf-actions{display:flex;gap:6px;margin-top:12px}
+#perf-panel .perf-title button{padding:4px;border:0}
+.visit-pair{display:grid;gap:6px}
+.visit-pair button{width:100%;min-height:39px}
+.visit-pair .secondary{border:1px solid var(--border)}
+@media(max-width:1120px){.head-actions #search{width:42px;padding:0;font-size:0;gap:0}}
+@media(max-width:679px){#quality-toggle,.head-actions #search{width:33px;height:33px}#quality-box{top:56px}#perf-panel{top:65px;max-height:calc(100dvh - 78px)}}

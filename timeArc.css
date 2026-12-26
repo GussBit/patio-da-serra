@@ -1,0 +1,47 @@
+/* Only the invisible track and icon hit areas capture input. */
+#time-arc{
+  position:absolute;left:0;top:0;pointer-events:none;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  --arc-ink:#565853;--arc-gray:#858680;
+  --arc-night:0;
+  --arc-blue:calc(100% * var(--arc-night));
+  --arc-active:color-mix(in oklab,#e2c958,#71b7ff var(--arc-blue));
+  --arc-hot:color-mix(in oklab,#fff0a7,#abdfff var(--arc-blue));
+  --arc-inner:color-mix(in oklab,#fffce8,#f4fbff var(--arc-blue));
+}
+.dark #time-arc{
+  --arc-ink:#dedfdb;--arc-gray:#929595;
+}
+#time-arc .arc-face{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#time-arc .arc-track{pointer-events:visibleStroke;touch-action:none;cursor:ew-resize}
+#time-arc .arc-period{color:var(--arc-ink)}
+#time-arc .arc-period rect{pointer-events:all;cursor:pointer;fill:transparent;stroke:none}
+#time-arc .arc-period svg{stroke-width:1.75;pointer-events:visible;cursor:pointer}
+#time-arc:is(.adjusting,:focus-visible) .arc-period-slot.under-label{opacity:0}
+#time-arc .timer-tick{stroke:var(--arc-gray)}
+#time-arc .timer-tick[style]{stroke:color-mix(in srgb,var(--arc-gray),var(--arc-active) var(--arc-weight,0%))}
+#time-arc:is(.adjusting,:focus-visible) .timer-tick{
+  transition:stroke-width .24s cubic-bezier(.2,.72,.25,1),stroke .2s ease-out;
+}
+#time-arc .major{stroke-width:3}
+#time-arc .hour{stroke-width:2.5;opacity:calc(.89 * var(--whole))}
+#time-arc .half{stroke-width:2;opacity:calc(.79 * var(--half))}
+#time-arc .quarter{stroke-width:1.75;opacity:calc(.68 * var(--quarter))}
+/* Bake the glow, soft inner line and icon shadows into SVG gradients.
+   Each stays in vector space as the clock follows the camera. */
+#time-arc #period-shadow stop{stop-color:#192b45}
+#time-arc #time-arc-bloom stop{stop-color:var(--arc-hot)}
+#time-arc #time-arc-core stop{stop-color:var(--arc-inner)}
+#time-arc .arc-glow-center{stop-color:color-mix(in oklab,#f9f0c7,#bddaf0 var(--arc-blue))}
+#time-arc .arc-glow-mid{stop-color:color-mix(in oklab,#f1e8c2,#7cb2ea var(--arc-blue))}
+#time-arc .arc-glow-edge{stop-color:color-mix(in oklab,#f4eed8,#829bd0 var(--arc-blue))}
+#time-arc .arc-glow-center{stop-opacity:calc(.50 + .28 * var(--arc-night))}
+#time-arc .arc-glow-mid{stop-opacity:calc(.21 + .19 * var(--arc-night))}
+#time-arc .arc-glow-edge:nth-child(3){stop-opacity:calc(.055 + .095 * var(--arc-night))}
+#time-arc .arc-glow{pointer-events:none}
+#time-arc .timer-tick[data-active]{stroke:var(--arc-active);stroke-width:7;opacity:1}
+#time-arc .arc-inner-light{opacity:calc(.7 + .24 * var(--arc-night))}
+#time-arc .arc-time{display:none}
+@media(prefers-reduced-motion:reduce){
+  #time-arc .arc-time,#time-arc:is(.adjusting,:focus-visible) .timer-tick{transition:none}
+}

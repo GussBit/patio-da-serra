@@ -1,0 +1,43 @@
+/* The arrow's small hit target is separate from the decorative blur. */
+#edge-pan{
+  position:absolute;z-index:2;left:0;top:0;transform-origin:0 50%;
+  border-radius:0 100% 100% 0 / 0 50% 50% 0;touch-action:none;
+  color:#27372c;visibility:hidden;pointer-events:none;opacity:0;
+  transition:opacity .15s,visibility 0s .15s;
+}
+.dark #edge-pan{color:#fff8e4}
+#edge-pan[data-side]{visibility:visible;opacity:1;pointer-events:auto;transition-delay:0s}
+#edge-pan span{
+  position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+  transform-origin:0 50%;transform:scale(.96);
+  transition:transform .26s cubic-bezier(.17,.85,.25,1.24);
+}
+#edge-pan[data-side] span{transform:scale(1)}
+#edge-pan[data-side]:hover span{transform:scale(1.08)}
+#edge-pan[data-side]:active span{transform:scale(.92);transition-duration:.08s}
+#edge-pan svg{width:min(100%,23px);height:auto;filter:drop-shadow(0 0 3px #adffbda8) drop-shadow(0 1px 2px #f9fff5aa)}
+.dark #edge-pan svg{filter:drop-shadow(0 0 4px #8dcaffaa) drop-shadow(0 1px 2px #131d26c7)}
+#edge-pan.slim svg{transform:scaleY(1.5)}
+#edge-pan:focus-visible{outline:3px solid var(--olive);outline-offset:3px}
+#edge-pan-blur{
+  position:absolute;pointer-events:none;opacity:0;visibility:hidden;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  --pan-spread:100% 52%;
+  --pan-light:#bcffd030;--pan-tint:#a6edbf17;--pan-tail:#a3dfbd06;
+  background:radial-gradient(ellipse var(--pan-spread) at var(--pan-origin,0 50%),var(--pan-light),var(--pan-tint) 28%,var(--pan-tail) 58%,transparent 86%);
+  mask-image:radial-gradient(ellipse var(--pan-spread) at var(--pan-origin,0 50%),#000 4%,#000b 27%,#0003 67%,transparent 100%);
+  transition:opacity .18s,visibility 0s .18s;
+}
+.dark #edge-pan-blur{--pan-light:#8ecbff43;--pan-tint:#609bfa25;--pan-tail:#5585d610}
+#edge-pan-blur[data-side]{visibility:visible;opacity:1;transition-delay:0s}
+#edge-pan-blur[data-side=left]{--pan-origin:0 var(--pan-focus)}
+#edge-pan-blur[data-side=right]{--pan-origin:100% var(--pan-focus)}
+#edge-pan-blur:is([data-side=top],[data-side=bottom]){
+  --pan-spread:52% 100%;
+}
+#edge-pan-blur[data-side=top]{--pan-origin:var(--pan-focus) 0}
+#edge-pan-blur[data-side=bottom]{--pan-origin:var(--pan-focus) 100%}
+@media(prefers-reduced-motion:reduce){
+  #edge-pan,#edge-pan span,#edge-pan-blur{transition:none}
+  #edge-pan span{transform:none!important}
+}

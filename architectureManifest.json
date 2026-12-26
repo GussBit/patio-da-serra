@@ -1,0 +1,562 @@
+{
+  "version": 1,
+  "codec": "EXT_meshopt_compression",
+  "material": "facade",
+  "regions": {
+    "tower-1": {
+      "bounds": {
+        "min": [
+          -10.357,
+          -0.298,
+          -8.316
+        ],
+        "max": [
+          10.357,
+          3.161,
+          8.201
+        ]
+      },
+      "lods": [
+        {
+          "url": "tower-1-lod0.glb?v=e4dc0e70e70f",
+          "bytes": 153688,
+          "decodedBytes": 545032,
+          "triangles": 13532,
+          "priority": 3
+        },
+        {
+          "url": "tower-1-lod1.glb?v=48281957f688",
+          "bytes": 127188,
+          "decodedBytes": 429240,
+          "triangles": 6580,
+          "priority": 2
+        },
+        {
+          "url": "tower-1-lod2.glb?v=163c6a6fa577",
+          "bytes": 101116,
+          "decodedBytes": 345688,
+          "triangles": 4708,
+          "priority": 1
+        }
+      ]
+    },
+    "tower-2": {
+      "bounds": {
+        "min": [
+          -10.354,
+          -0.419,
+          -6.918
+        ],
+        "max": [
+          10.354,
+          3.161,
+          8.444
+        ]
+      },
+      "lods": [
+        {
+          "url": "tower-2-lod0.glb?v=449874d0f933",
+          "bytes": 157584,
+          "decodedBytes": 554672,
+          "triangles": 14712,
+          "priority": 3
+        },
+        {
+          "url": "tower-2-lod1.glb?v=3f447f64a9d2",
+          "bytes": 117120,
+          "decodedBytes": 394064,
+          "triangles": 6344,
+          "priority": 2
+        },
+        {
+          "url": "tower-2-lod2.glb?v=4f60774c7f2b",
+          "bytes": 93892,
+          "decodedBytes": 320592,
+          "triangles": 4552,
+          "priority": 1
+        }
+      ]
+    },
+    "tower-3": {
+      "bounds": {
+        "min": [
+          -10.354,
+          -0.564,
+          -6.918
+        ],
+        "max": [
+          10.354,
+          3.161,
+          8.446
+        ]
+      },
+      "lods": [
+        {
+          "url": "tower-3-lod0.glb?v=5877d023038b",
+          "bytes": 161824,
+          "decodedBytes": 569584,
+          "triangles": 15224,
+          "priority": 3
+        },
+        {
+          "url": "tower-3-lod1.glb?v=365c050a6f8f",
+          "bytes": 117624,
+          "decodedBytes": 396272,
+          "triangles": 6392,
+          "priority": 2
+        },
+        {
+          "url": "tower-3-lod2.glb?v=5eb6fa65662c",
+          "bytes": 94508,
+          "decodedBytes": 322800,
+          "triangles": 4600,
+          "priority": 1
+        }
+      ]
+    },
+    "tower-4": {
+      "bounds": {
+        "min": [
+          -10.354,
+          -0.476,
+          -6.918
+        ],
+        "max": [
+          10.354,
+          3.161,
+          8.445
+        ]
+      },
+      "lods": [
+        {
+          "url": "tower-4-lod0.glb?v=2d27be81ca2c",
+          "bytes": 170832,
+          "decodedBytes": 600176,
+          "triangles": 16296,
+          "priority": 3
+        },
+        {
+          "url": "tower-4-lod1.glb?v=376fb317bd95",
+          "bytes": 119488,
+          "decodedBytes": 401056,
+          "triangles": 6496,
+          "priority": 2
+        },
+        {
+          "url": "tower-4-lod2.glb?v=dce203aaf0c9",
+          "bytes": 96180,
+          "decodedBytes": 327584,
+          "triangles": 4704,
+          "priority": 1
+        }
+      ]
+    },
+    "tower-5": {
+      "bounds": {
+        "min": [
+          -10.354,
+          -0.585,
+          -6.918
+        ],
+        "max": [
+          10.354,
+          3.161,
+          8.447
+        ]
+      },
+      "lods": [
+        {
+          "url": "tower-5-lod0.glb?v=c7acd3d3b26e",
+          "bytes": 162232,
+          "decodedBytes": 569536,
+          "triangles": 15656,
+          "priority": 3
+        },
+        {
+          "url": "tower-5-lod1.glb?v=d6eeccba0e8c",
+          "bytes": 113292,
+          "decodedBytes": 379944,
+          "triangles": 6204,
+          "priority": 2
+        },
+        {
+          "url": "tower-5-lod2.glb?v=1fd9ef3ab557",
+          "bytes": 90112,
+          "decodedBytes": 306472,
+          "triangles": 4412,
+          "priority": 1
+        }
+      ]
+    },
+    "tower-6": {
+      "bounds": {
+        "min": [
+          -10.354,
+          -0.511,
+          -6.918
+        ],
+        "max": [
+          10.354,
+          3.161,
+          8.444
+        ]
+      },
+      "lods": [
+        {
+          "url": "tower-6-lod0.glb?v=47562fa0e168",
+          "bytes": 148772,
+          "decodedBytes": 524096,
+          "triangles": 13656,
+          "priority": 3
+        },
+        {
+          "url": "tower-6-lod1.glb?v=2ef3290fb11f",
+          "bytes": 115752,
+          "decodedBytes": 389464,
+          "triangles": 6244,
+          "priority": 2
+        },
+        {
+          "url": "tower-6-lod2.glb?v=a5fd3c70e2e7",
+          "bytes": 92516,
+          "decodedBytes": 315992,
+          "triangles": 4452,
+          "priority": 1
+        }
+      ]
+    },
+    "tower-roof": {
+      "bounds": {
+        "min": [
+          -10.331,
+          -0.411,
+          -6.225
+        ],
+        "max": [
+          10.331,
+          3.75,
+          8.225
+        ]
+      },
+      "lods": [
+        {
+          "url": "tower-roof-lod0.glb?v=69f2760e879c",
+          "bytes": 408476,
+          "decodedBytes": 1463400,
+          "triangles": 39380,
+          "priority": 3
+        },
+        {
+          "url": "tower-roof-lod1.glb?v=662b7e9be315",
+          "bytes": 270004,
+          "decodedBytes": 916496,
+          "triangles": 16856,
+          "priority": 2
+        },
+        {
+          "url": "tower-roof-lod2.glb?v=823f807a0352",
+          "bytes": 175840,
+          "decodedBytes": 611872,
+          "triangles": 10512,
+          "priority": 1
+        }
+      ]
+    },
+    "C01-0": {
+      "bounds": {
+        "min": [
+          -5.13,
+          -0.188,
+          -5.406
+        ],
+        "max": [
+          5.087,
+          3.002,
+          5.14
+        ]
+      },
+      "lods": [
+        {
+          "url": "C01-0-lod0.glb?v=c2f76b547320",
+          "bytes": 103136,
+          "decodedBytes": 362392,
+          "triangles": 8132,
+          "priority": 3
+        },
+        {
+          "url": "C01-0-lod1.glb?v=6994723190cb",
+          "bytes": 91368,
+          "decodedBytes": 308440,
+          "triangles": 3620,
+          "priority": 2
+        },
+        {
+          "url": "C01-0-lod2.glb?v=9538f08ca855",
+          "bytes": 77968,
+          "decodedBytes": 260488,
+          "triangles": 2988,
+          "priority": 1
+        }
+      ]
+    },
+    "C01-1": {
+      "bounds": {
+        "min": [
+          -5.13,
+          -0.562,
+          -4.875
+        ],
+        "max": [
+          5.122,
+          5.731,
+          5.448
+        ]
+      },
+      "lods": [
+        {
+          "url": "C01-1-lod0.glb?v=016b04e3ccd9",
+          "bytes": 304732,
+          "decodedBytes": 1076564,
+          "triangles": 29854,
+          "priority": 3
+        },
+        {
+          "url": "C01-1-lod1.glb?v=66a2be1f4023",
+          "bytes": 224592,
+          "decodedBytes": 750792,
+          "triangles": 12052,
+          "priority": 2
+        },
+        {
+          "url": "C01-1-lod2.glb?v=8119bf6f2c44",
+          "bytes": 163036,
+          "decodedBytes": 552304,
+          "triangles": 7904,
+          "priority": 1
+        }
+      ]
+    },
+    "C02-0": {
+      "bounds": {
+        "min": [
+          -5.122,
+          -0.188,
+          -5.406
+        ],
+        "max": [
+          5.13,
+          3.002,
+          5.14
+        ]
+      },
+      "lods": [
+        {
+          "url": "C02-0-lod0.glb?v=594f1d558f12",
+          "bytes": 103040,
+          "decodedBytes": 362392,
+          "triangles": 8132,
+          "priority": 3
+        },
+        {
+          "url": "C02-0-lod1.glb?v=549685bbfed8",
+          "bytes": 91400,
+          "decodedBytes": 308440,
+          "triangles": 3620,
+          "priority": 2
+        },
+        {
+          "url": "C02-0-lod2.glb?v=630836fa2a77",
+          "bytes": 78008,
+          "decodedBytes": 260488,
+          "triangles": 2988,
+          "priority": 1
+        }
+      ]
+    },
+    "C02-1": {
+      "bounds": {
+        "min": [
+          -5.122,
+          -0.329,
+          -4.875
+        ],
+        "max": [
+          5.13,
+          5.599,
+          5.448
+        ]
+      },
+      "lods": [
+        {
+          "url": "C02-1-lod0.glb?v=5c13d87fbd49",
+          "bytes": 305164,
+          "decodedBytes": 1069500,
+          "triangles": 30010,
+          "priority": 3
+        },
+        {
+          "url": "C02-1-lod1.glb?v=780c161414b2",
+          "bytes": 215772,
+          "decodedBytes": 717696,
+          "triangles": 11656,
+          "priority": 2
+        },
+        {
+          "url": "C02-1-lod2.glb?v=72747cfc33d3",
+          "bytes": 155280,
+          "decodedBytes": 521600,
+          "triangles": 7560,
+          "priority": 1
+        }
+      ]
+    },
+    "C03-0": {
+      "bounds": {
+        "min": [
+          -5.13,
+          -0.188,
+          -5.406
+        ],
+        "max": [
+          5.087,
+          3.002,
+          5.14
+        ]
+      },
+      "lods": [
+        {
+          "url": "C03-0-lod0.glb?v=27e4522d21de",
+          "bytes": 103080,
+          "decodedBytes": 362392,
+          "triangles": 8132,
+          "priority": 3
+        },
+        {
+          "url": "C03-0-lod1.glb?v=2feeb8e8d3f6",
+          "bytes": 91332,
+          "decodedBytes": 308440,
+          "triangles": 3620,
+          "priority": 2
+        },
+        {
+          "url": "C03-0-lod2.glb?v=1238ccf0c483",
+          "bytes": 77936,
+          "decodedBytes": 260488,
+          "triangles": 2988,
+          "priority": 1
+        }
+      ]
+    },
+    "C03-1": {
+      "bounds": {
+        "min": [
+          -5.13,
+          -0.629,
+          -4.875
+        ],
+        "max": [
+          5.122,
+          5.605,
+          5.449
+        ]
+      },
+      "lods": [
+        {
+          "url": "C03-1-lod0.glb?v=d09e899cac42",
+          "bytes": 310620,
+          "decodedBytes": 1095964,
+          "triangles": 30874,
+          "priority": 3
+        },
+        {
+          "url": "C03-1-lod1.glb?v=b03606952d3f",
+          "bytes": 216508,
+          "decodedBytes": 723952,
+          "triangles": 11792,
+          "priority": 2
+        },
+        {
+          "url": "C03-1-lod2.glb?v=0ede60c43fd8",
+          "bytes": 156280,
+          "decodedBytes": 526936,
+          "triangles": 7676,
+          "priority": 1
+        }
+      ]
+    },
+    "C04-0": {
+      "bounds": {
+        "min": [
+          -5.122,
+          -0.188,
+          -5.406
+        ],
+        "max": [
+          5.13,
+          3.002,
+          5.14
+        ]
+      },
+      "lods": [
+        {
+          "url": "C04-0-lod0.glb?v=5e93f3e7caea",
+          "bytes": 103068,
+          "decodedBytes": 362392,
+          "triangles": 8132,
+          "priority": 3
+        },
+        {
+          "url": "C04-0-lod1.glb?v=bbced2ef0ce0",
+          "bytes": 91436,
+          "decodedBytes": 308440,
+          "triangles": 3620,
+          "priority": 2
+        },
+        {
+          "url": "C04-0-lod2.glb?v=67e9fe4b550e",
+          "bytes": 78040,
+          "decodedBytes": 260488,
+          "triangles": 2988,
+          "priority": 1
+        }
+      ]
+    },
+    "C04-1": {
+      "bounds": {
+        "min": [
+          -5.122,
+          -0.597,
+          -4.875
+        ],
+        "max": [
+          5.13,
+          5.731,
+          5.451
+        ]
+      },
+      "lods": [
+        {
+          "url": "C04-1-lod0.glb?v=1a66d2c3f583",
+          "bytes": 307020,
+          "decodedBytes": 1079396,
+          "triangles": 30046,
+          "priority": 3
+        },
+        {
+          "url": "C04-1-lod1.glb?v=923017875563",
+          "bytes": 225068,
+          "decodedBytes": 748032,
+          "triangles": 11992,
+          "priority": 2
+        },
+        {
+          "url": "C04-1-lod2.glb?v=4b9d8d9653c3",
+          "bytes": 163928,
+          "decodedBytes": 551016,
+          "triangles": 7876,
+          "priority": 1
+        }
+      ]
+    }
+  }
+}

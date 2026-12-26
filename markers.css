@@ -1,0 +1,71 @@
+/* Keep all map graphics below the interface, even for keyboard focus. */
+#markers{isolation:isolate;--pin-paper:#fafaf4;--pin-ink:#354130;--pin-edge:#b9c1af;--pin-active:#465639;--leader:#fafbf4}
+.dark #markers{--pin-paper:#26332f;--pin-ink:#e8efe4;--pin-edge:#5f7364;--pin-active:#698052;--leader:#d5e2d4}
+#markers .marker{
+  transform:translate(-50%,-50%);z-index:1;border-radius:6px;
+  color:var(--pin-ink);background:var(--pin-paper);border:1px solid var(--pin-edge);box-shadow:0 1px 3px #222c1e27;
+}
+#markers .marker:is(:hover,.preview){border-color:var(--pin-active)}
+#markers .marker.matched{border-color:var(--pin-active)}
+#markers .marker.selected{z-index:2;border-color:var(--pin-active);font-weight:700}
+#markers .marker.selected svg{width:23px;height:23px;padding:4px;border-radius:4px;background:var(--pin-active);color:white}
+#markers .marker:focus-visible{z-index:3}
+#markers .marker::before,#markers .marker::after{display:none}
+.marker-link{
+  position:absolute;left:0;top:-.8px;height:1.6px;transform-origin:0 50%;
+  background:var(--leader);box-shadow:0 0 0 1px #24312255;pointer-events:none;
+}
+.marker-link::before{
+  content:"";position:absolute;top:50%;left:0;transform:translate(-50%,-50%);
+  width:7px;height:7px;background:var(--pin-active);border:1px solid var(--leader);
+  box-shadow:0 0 0 1px #24312255;border-radius:50%;
+}
+.marker-link.active-link{height:2px;top:-1px;background:var(--pin-active);box-shadow:0 0 0 1px var(--leader)}
+.marker-link.active-link::before{width:9px;height:9px;border-width:2px}
+@media(max-width:840px){
+  #markers .marker{font-size:12px;padding-inline:10px;gap:5px;height:31px}
+}
+
+/* Don't attach pins to empty lots during the approach. */
+#markers{transition:opacity .18s ease-out}
+#markers.arriving{opacity:0;transition:none}
+#markers .drawer-label{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  pointer-events:none;background:#244338;color:#fffdf4;
+  border:1.5px solid #fffdf1;box-shadow:0 2px 10px #13291336;font-weight:650
+}
+.dark #markers .drawer-label{background:#342d23;color:#ffe5ae;border-color:#ffd898}
+
+/* Primary destinations read as labelled tabs, secondary stops as points. */
+#markers .landmark{
+  height:34px;padding:0 10px 0 6px;gap:6px;letter-spacing:-.014em;
+  font-size:13px;font-weight:660;
+}
+#markers .landmark svg{
+  width:23px;height:23px;padding:4px;stroke-width:1.8;
+}
+#markers .amenity-pin{font-size:12px;height:32px;gap:5px}
+#markers .amenity-pin:not(.selected){
+  width:30px;padding:0;
+}
+#markers .amenity-pin:not(.selected) span{
+  position:absolute;left:calc(100% + 6px);padding:0 11px;width:max-content;line-height:28px;
+  border-radius:5px;box-shadow:var(--shadow);background:#253723;color:#fff;
+  pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s ease;
+}
+#markers .amenity-pin.name-left span{left:auto;right:calc(100% + 6px)}
+#markers .amenity-pin.name-below span{left:50%;top:calc(100% + 9px);transform:translateX(-50%)}
+#markers .amenity-pin:not(.selected):is(:hover,:focus,.preview){
+  color:white;background:var(--olive);border-color:#fff;
+}
+#markers .amenity-pin:not(.selected):is(:hover,:focus) span,
+main:has(.area:hover,.area:focus-visible) #markers .amenity-pin.preview:not(.selected) span{
+  opacity:1;visibility:visible;
+}
+#markers .marker:focus-visible{
+  outline:3px solid #254f50;outline-offset:2px;box-shadow:0 0 0 2px #fff,0 0 0 6px #fffc;
+}
+@media(max-width:840px){
+  #markers .landmark{font-size:12px;height:30px;gap:5px;padding:0 8px 0 4px}
+  #markers .landmark svg{width:21px;height:21px;padding:4px}
+}

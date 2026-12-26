@@ -1,0 +1,37 @@
+main.in-rooms>:is(header,#trail,#hint,#panel,#markers,#site-gallery,#gallery-controls,#site-modes,#time-arc,#edge-pan,#lens-vignette,#notice,.rollover),
+main.in-rooms .tools>:not(#quality-toggle,#quality-box,#perf-panel) {
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+main.in-rooms #site{height:100%;cursor:grab}
+main.in-rooms #site:active{cursor:grabbing}
+main.in-rooms .tools{right:var(--edge)}
+main.in-rooms #time{left:50%;bottom:22px;transition:none;min-width:min(500px,calc(100vw - 32px));padding:10px 18px;border-radius:19px}
+#rooms{position:absolute;inset:0;z-index:3;pointer-events:none;--gap:clamp(12px,1.65vw,25px)}
+#rooms .surface{position:absolute;left:var(--gap);display:flex;align-items:center;pointer-events:auto;background:#fffffcf6;border:1px solid #fff8;box-shadow:0 4px 22px #24282024;border-radius:24px;gap:3px;padding:5px}
+#rooms .rooms-bar{top:var(--gap);padding:8px;border-radius:23px;gap:12px}
+#rooms .rooms-bar>div{display:grid;gap:3px;min-width:118px}
+#rooms small{font-size:11px;line-height:1.3}
+#rooms strong{font:650 21px/1.05 var(--font-sans);letter-spacing:-.035em}
+#rooms button{border-radius:24px;padding:0 14px;height:36px;font-size:13px}
+#rooms button:hover{background:#ebeee5}
+#rooms button[aria-pressed=true],#rooms button[aria-expanded=true]{background:var(--olive);color:white}
+#rooms .rooms-bar button{height:37px;width:37px;padding:0;background:#efefe9}
+#rooms button[data-lights][aria-pressed=true]{background:#f4e6be;color:#835518}
+#rooms .rooms-switch{top:calc(var(--gap) + 68px)}
+#rooms .rooms-plan{top:calc(var(--gap) + 130px);height:min(50vh,350px);padding:12px;max-width:calc(100vw - 30px)}
+#rooms .rooms-plan .map-room{cursor:pointer}
+#rooms .rooms-plan :is(.map-room:hover,.here) rect{fill:var(--olive)}
+#rooms .rooms-plan :is(.map-room:hover,.here) text{fill:#fff}
+#rooms .rooms-stops{bottom:108px;left:50%;translate:-50% 0;overflow:auto;max-width:calc(100vw - 24px)}
+@media(min-width:1320px) {
+  #rooms .rooms-stops{top:var(--gap);bottom:auto}
+}
+@media(max-width:720px),(max-height:600px) {
+  main.in-rooms #time{bottom:10px;padding:7px 12px}
+  #rooms .rooms-stops{bottom:78px}
+  #rooms button{height:32px;font-size:12px;padding:0 11px}
+  #rooms .rooms-plan{top:calc(var(--gap) + 120px);max-height:calc(100vh - 265px)}
+}
+main.in-rooms #quality-toggle{visibility:visible!important;pointer-events:auto!important;position:fixed;top:var(--gap,18px);right:var(--edge)}
+main.in-rooms header::before{display:none}

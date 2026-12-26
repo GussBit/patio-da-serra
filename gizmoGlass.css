@@ -1,0 +1,91 @@
+/* 44 / 104 is the radius in the SVG. Keep the backdrop and the optical
+   rim fixed to the screen while the meridians rotate inside the sphere. */
+#orbit-gizmo {
+  --axis-size:clamp(14px,calc(var(--gizmo-size) * .205),18px);
+  --sphere-grid:#435f81;
+  --glass-depth:#58699b;
+  --glass-edge:#4a6d97;
+  --glass-light:#9cedff;
+  --glass-shade:#a398eb;
+  --glass-tint:rgb(245 248 250 / var(--glass-opacity));
+  --glass-air:#ffffff57;
+  --glass-ground:#41486422;
+  --glass-bounce:#b3ccd023;
+  isolation:isolate;
+}
+.dark #orbit-gizmo {
+  --sphere-grid:#d2e7ff;
+  --glass-depth:#081126;
+  --glass-edge:#b796ff;
+  --glass-light:#7bd9ff;
+  --glass-shade:#ae7dff;
+  --glass-tint:rgb(21 32 48 / var(--glass-opacity));
+  --glass-air:#e9ebff27;
+  --glass-ground:#060d2340;
+  --glass-bounce:#90b2ca36;
+}
+#orbit-gizmo::before {
+  content:'';
+  position:absolute;
+  pointer-events:none;
+  inset:7.6923%;
+  border-radius:50%;
+  -webkit-backdrop-filter:blur(16px) saturate(90%);
+  backdrop-filter:blur(16px) saturate(90%);
+  background:
+    radial-gradient(ellipse 61% 41% at 24% 7%,var(--glass-air),transparent 89%),
+    radial-gradient(ellipse 51% 33% at 69% 95%,var(--glass-bounce),transparent),
+    var(--glass-tint);
+  box-shadow:0 14px 36px -6px var(--glass-ground);
+}
+#orbit-gizmo .gizmo-sphere { stroke:url(#gizmo-rim);stroke-width:1;stroke-opacity:.4 }
+#orbit-gizmo .gizmo-front { opacity:.18 }
+#orbit-gizmo .gizmo-back { opacity:.07 }
+#orbit-gizmo .gizmo-glints { fill:none;stroke:url(#gizmo-glint);stroke-linecap:round;opacity:.24 }
+#orbit-gizmo:is(:hover,:focus-within,.dragging) .gizmo-glints { opacity:.46 }
+#orbit-gizmo line { stroke-width:1.2 }
+#orbit-gizmo [data-axis=x] { --axis-color:#9f5361 }
+#orbit-gizmo [data-axis=y] { --axis-color:#416d62 }
+#orbit-gizmo [data-axis=z] { --axis-color:#496891 }
+.dark #orbit-gizmo [data-axis=x] { --axis-color:#e7b0b7 }
+.dark #orbit-gizmo [data-axis=y] { --axis-color:#9dd4c2 }
+.dark #orbit-gizmo [data-axis=z] { --axis-color:#a2c6e3 }
+#orbit-gizmo .gizmo-dot {
+  --axis-gloss:linear-gradient(150deg,#ffffff60,transparent 50%,#c2edff36);
+  background:var(--axis-gloss),var(--axis-color);
+  box-shadow:0 4px 10px -1px #1d29441c;
+  font-size:clamp(9px,calc(var(--gizmo-size) * .119),11px);
+  font-weight:760;
+  line-height:1;
+  letter-spacing:-.035em;
+}
+#orbit-gizmo .gizmo-dot.far {
+  background:var(--axis-gloss),#fcfdffed;
+  color:var(--axis-color);
+  border:1px solid currentColor;
+  font-size:clamp(8px,calc(var(--gizmo-size) * .11),10px);
+  letter-spacing:-.06em;
+}
+.dark #orbit-gizmo .gizmo-dot {
+  color:#0b1734;
+  box-shadow:none;
+}
+.dark #orbit-gizmo .gizmo-dot.far {
+  background:linear-gradient(140deg,#393a58,#131e34);
+  color:var(--axis-color);
+  box-shadow:inset 0 0 3px #fff4;
+}
+#orbit-gizmo button:is(:hover,:focus-visible) {
+  opacity:1!important;
+  box-shadow:0 0 0 1px var(--axis-color);
+}
+#orbit-gizmo button:focus-visible { outline-color:#1a3763 }
+.dark #orbit-gizmo button:focus-visible { outline-color:#f3fbff }
+@media (prefers-reduced-motion:no-preference) {
+  #orbit-gizmo button { transition:scale .15s ease-out,box-shadow .15s ease-out }
+}
+
+/* The orientation sphere spans both columns of the short desktop toolbar. */
+@media(min-width:841px) and (min-height:466px) and (max-height:620px){
+  .tools #orbit-gizmo{grid-column:1/-1;justify-self:center;--gizmo-size:66px}
+}

@@ -1,0 +1,90 @@
+#solar-calendar{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  touch-action:none;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  --calendar-ink:#565853;
+  --calendar-gray:#858680;
+  --calendar-active:color-mix(in oklab,#e2c958,#71b7ff var(--active-warmth,0%));
+  --calendar-hot:color-mix(in oklab,#fff0a7,#abdfff var(--active-warmth,0%));
+  --calendar-inner:color-mix(in oklab,#fffce8,#f4fbff var(--active-warmth,0%));
+}
+:root.dark #solar-calendar{--calendar-ink:#dedfdb;--calendar-gray:#929595}
+main.in-rooms #solar-calendar{display:none}
+.solar-face{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
+}
+.solar-track{
+  fill:none;stroke:transparent;stroke-width:32;stroke-linecap:round;stroke-linejoin:round;
+  pointer-events:stroke;touch-action:none;cursor:ew-resize;
+}
+.solar-keyboard{
+  position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;
+}
+.solar-weeks{
+  fill:none;
+  stroke:var(--calendar-gray);
+  stroke-width:1.15;
+  stroke-linecap:round;
+  opacity:.65;
+}
+.compact-calendar .solar-weeks{stroke-width:.85;opacity:.57}
+.solar-tick{font-weight:600}
+.solar-tick line{
+  stroke:color-mix(in oklab,var(--calendar-gray),var(--calendar-active) var(--spread,0%));
+  stroke-linecap:round;
+  stroke-width:2.5;
+  transition:stroke-width .24s cubic-bezier(.2,.72,.25,1),stroke .2s ease-out;
+}
+.solar-tick text{dominant-baseline:central;fill:var(--calendar-ink)}
+.solar-tick [data-crowded]{visibility:hidden}
+.solar-tick[data-active]{font-weight:800}
+.solar-tick[data-active] line{
+  stroke:var(--calendar-active);stroke-width:4;
+  filter:drop-shadow(0 0 3px var(--calendar-hot));
+}
+#solar-calendar:is(.adjusting,:has(.solar-track:hover)) .solar-tick[data-active] line{stroke-width:5.5}
+#solar-date-glow stop:first-child{stop-color:var(--calendar-inner);stop-opacity:.74}
+#solar-date-glow stop:nth-child(2){stop-color:var(--calendar-hot);stop-opacity:.39}
+#solar-date-glow stop:nth-child(3){stop-color:var(--calendar-active);stop-opacity:.12}
+#solar-date-glow stop:last-child{stop-color:var(--calendar-active);stop-opacity:0}
+.solar-glow{opacity:.66;transition:opacity .18s ease}
+#solar-calendar:is(.adjusting,:has(.solar-track:hover,.solar-keyboard:focus-visible)) .solar-glow{opacity:1}
+.solar-current,.solar-period{position:absolute;top:0;left:0}
+.solar-current{
+  display:grid;place-items:center;width:43px;height:25px;
+  color:var(--calendar-ink);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
+  white-space:nowrap;pointer-events:none;
+}
+#solar-calendar:has(.solar-keyboard:focus-visible) .solar-current{
+  outline:1px solid var(--calendar-active);outline-offset:1px;border-radius:4px;
+}
+.solar-period{
+  box-sizing:border-box;display:grid;place-items:center;width:25px;height:25px;
+  padding:0;border:1px solid transparent;border-radius:50%;background:transparent;
+  color:var(--calendar-ink);pointer-events:auto;touch-action:manipulation;cursor:pointer;
+  transition:background-color .23s,border-color .23s,box-shadow .23s;
+}
+.compact-calendar .solar-period{width:21px;height:21px}
+.compact-calendar .solar-period svg{width:13px;height:13px}
+.solar-period[aria-pressed=true]{
+  border-color:color-mix(in oklab,var(--calendar-active) 57%,transparent);
+  background:radial-gradient(ellipse,color-mix(in oklab,var(--calendar-inner) 46%,transparent),transparent 72%);
+}
+.solar-period:is(:hover,:focus-visible){
+  border-color:var(--calendar-active);
+  box-shadow:0 0 11px color-mix(in oklab,transparent,var(--calendar-hot) 72%);
+}
+.solar-period svg{transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.solar-period:is(:hover,:focus-visible) svg{transform:scale(1.17)}
+.solar-period:active svg{transform:scale(.94)}
+@media(prefers-reduced-motion:reduce){
+  .solar-tick line,.solar-glow,.solar-period,.solar-period svg{transition:none}
+}
+
+/* The visible marks, icons and display are depth-tested in the scene.
+   These SVG and HTML elements keep the projected gesture geometry and controls. */
+.solar-face,.solar-current,.solar-period{opacity:0}

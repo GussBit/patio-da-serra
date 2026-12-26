@@ -1,0 +1,119 @@
+#motion-toggle[aria-expanded=true]{background:var(--olive);color:white}
+#motion-editor{
+  position:absolute;z-index:4;right:var(--edge);top:96px;width:282px;
+  border-radius:22px;padding:17px;display:grid;gap:12px;
+  max-height:calc(100% - 190px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+  font-variant-numeric:tabular-nums;
+}
+#motion-editor .panel-title{margin:0}
+#motion-editor h2{font-size:25px}
+#motion-editor .tabs button{gap:6px}
+.motion-caption{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--muted)}
+.motion-progress{color:#89501f}
+.motion-graph{display:block;width:100%;margin-top:-5px;background:#f7f8f3;border-radius:13px;fill:var(--olive);user-select:none;touch-action:none}
+.motion-graph path{fill:none}
+.motion-grid{stroke:#dce1d7}
+.motion-linear{stroke:#a5af98;stroke-dasharray:4 4}
+.motion-lines{stroke:#66876e;stroke-width:1.5}
+.motion-curve{stroke:#334d36;stroke-width:2.5}
+.motion-graph [data-handle]{touch-action:none;cursor:grab}
+.motion-graph:active{cursor:grabbing}
+.motion-graph .knob{stroke:#42604a;fill:white;stroke-width:2}
+.motion-graph [data-handle]:hover .knob{fill:#d9e5c9}
+.motion-playhead{pointer-events:none}
+.motion-playhead path{stroke:#b67835;stroke-width:1.5;stroke-dasharray:3 2}
+.motion-playhead circle{fill:#bf7128;stroke:white;stroke-width:1.5}
+.motion-trail circle{fill:#c6853e;stroke:#fff;stroke-width:1;pointer-events:none}
+.motion-points,.motion-actions{display:grid;gap:6px}
+.motion-points{grid-template-columns:repeat(4,minmax(0,1fr))}
+#motion-editor label{color:#505848;gap:4px}
+.motion-value{
+  display:flex;align-items:center;min-width:0;gap:4px;padding-inline:8px;
+  border:1px solid var(--border);border-radius:10px;background:#fafbf7;font-size:11px;color:var(--muted);
+}
+.motion-value input{
+  appearance:textfield;width:100%;min-width:0;height:33px;padding:0;border:0;
+  color:var(--ink);background:none;font-weight:540;font-size:13px;text-align:center;
+}
+.motion-value input::-webkit-inner-spin-button,.motion-value input::-webkit-outer-spin-button{appearance:none;margin:0}
+.motion-value:focus-within{outline:2px solid #254f50;outline-offset:1px}
+.motion-value input:focus{box-shadow:none;outline:none}
+.motion-timing{display:grid;gap:6px}
+.motion-timing label{grid-template-columns:1fr 96px;align-items:center}
+.motion-timing input{text-align:right}
+.motion-timing .motion-value span{width:18px;flex:none}
+.motion-actions{grid-template-columns:40px 1fr;gap:9px}
+.motion-actions button{height:40px;padding:0}
+.motion-actions .secondary{color:var(--olive)}
+/* Group the tools below the editor. When a property sheet is open the
+   editor sits on the other side, below the breadcrumb. */
+main:has(#panel[hidden]) .tools:has(#motion-toggle[aria-expanded=true]){flex-direction:row;gap:8px}
+main:has(#panel[hidden]) .tools:has(#motion-toggle[aria-expanded=true]) .stack{display:flex}
+main:has(#panel[hidden]) .tools:has(#motion-toggle[aria-expanded=true]) .stack button+button{border-top:0;border-left:1px solid var(--border)}
+@media(max-width:1460px){
+  /* The clock and the horizontal tool strip share the lower margin. */
+  main:has(#panel[hidden]) .tools:has(#motion-toggle[aria-expanded=true]){gap:4px}
+  main:has(#panel[hidden]) .tools:has(#motion-toggle[aria-expanded=true]) :is(button:not(.gizmo-dot),#bearing){
+    width:clamp(30px,8.1vw,35px);height:clamp(30px,8.1vw,35px)
+  }
+}
+@media(max-width:400px){
+  main:has(#motion-toggle[aria-expanded=true]) #hint{visibility:hidden}
+}
+main:has(#panel:not([hidden])) #motion-editor{right:auto;left:var(--edge);top:155px;max-height:calc(100% - 294px)}
+@media(max-height:800px){
+  #motion-editor{top:81px;max-height:calc(100% - 168px)}
+  main:has(#panel:not([hidden])) #motion-editor{top:135px;max-height:calc(100% - 245px)}
+}
+@media(max-width:1250px){
+  main:has(#panel[hidden]) .tools:has(#motion-toggle[aria-expanded=true]){bottom:132px}
+  #motion-editor{max-height:calc(100% - 285px)}
+}
+@media(max-width:1250px) and (max-height:800px){
+  main:has(#panel[hidden]) .tools:has(#motion-toggle[aria-expanded=true]){bottom:110px}
+  #motion-editor{max-height:calc(100% - 247px)}
+}
+@media(max-width:840px){
+  #motion-editor{top:70px;max-height:calc(100% - 235px)}
+}
+@media(max-height:815px){
+  #motion-editor{padding:14px;gap:9px}
+}
+@media(max-width:679px){
+  /* Let the inspector temporarily replace a phone's unit sheet, but keep
+     the clock accessible and the selection intact. */
+  main:has(#motion-editor:not([hidden])):has(#panel:not([hidden])) :is(#panel,#trail,#hint,.tools){visibility:hidden}
+  main:has(#motion-editor:not([hidden])) #time{bottom:10px}
+  #motion-editor,main:has(#panel:not([hidden])) #motion-editor{
+    right:var(--edge);left:auto;top:62px;max-height:calc(100% - 182px);width:min(302px,100% - 24px)
+  }
+  main:has(#panel[hidden]) .tools:has(#motion-toggle[aria-expanded=true]){bottom:78px}
+  .motion-value input{font-size:16px}
+}
+@media(max-height:750px){
+  #motion-editor{padding:11px 14px;gap:7px}
+  #motion-editor .motion-graph{max-height:clamp(84px,15vh,130px)}
+  .motion-timing:has(label:nth-child(2):not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .motion-timing:has(label:nth-child(2):not([hidden])) label{grid-template-columns:auto}
+  .motion-timing .motion-value{padding-inline:5px;gap:2px}
+  .motion-timing .motion-value span{width:auto}
+  .motion-timing label{font-size:11px}
+  .motion-actions button{height:35px}
+  .motion-value input{height:29px}
+}
+@media(max-height:440px){
+  .tools:not(:has(#motion-toggle[aria-expanded=true])){display:grid;grid-template-columns:repeat(2,34px);gap:4px}
+  .tools button{width:34px;height:34px}
+  #bearing{width:34px;height:34px}
+}
+@media(max-width:1250px),(max-aspect-ratio:17/10),(max-height:670px){
+  #motion-editor.playing{
+    width:clamp(140px,24vw,190px);min-height:0;max-height:none;gap:9px;
+    padding:9px;border-radius:16px;pointer-events:none;
+  }
+  #motion-editor.playing>:not(.motion-graph,.motion-caption){display:none}
+  #motion-editor.playing .motion-caption{font-size:11px}
+}
+@media(max-width:679px) and (max-aspect-ratio:3/5) and (min-height:745px){
+  #motion-editor.playing{top:auto;bottom:125px}
+}

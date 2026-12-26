@@ -1,0 +1,119 @@
+#move-view{transition:color .15s,background .15s,box-shadow .18s,transform .26s cubic-bezier(.2,1.45,.4,1)}
+#move-view[aria-pressed=true]{color:#fff;background:#3c5037;box-shadow:0 0 0 2px #fff,0 6px 18px #182b1a42;transform:translateY(-6px)}
+#move-view:active{transform:translateY(1px) scale(.96)}
+#site.pan-mode:not(.lens-picking){cursor:grab}
+#site.pan-mode:active:not(.lens-picking){cursor:grabbing}
+#site-gallery,#time-arc{z-index:2}
+#markers.arriving~:is(#site-gallery,#time-arc){visibility:hidden;pointer-events:none}
+main:has(#motion-editor:not([hidden]),#site.lens-picking) :is(#site-gallery,#time-arc){visibility:hidden;pointer-events:none}
+@media(max-width:840px){
+  main:has(#lens-editor:not([hidden])) :is(#site-gallery,#time-arc){visibility:hidden;pointer-events:none}
+}
+#panel,#time,.tools,#hint,#trail{z-index:3}
+@media (max-height:620px){
+  .tools:not(:has(#motion-toggle[aria-expanded=true])){display:grid;grid-template-columns:repeat(2,36px);gap:5px}
+  .tools button,#bearing{width:36px;height:36px}
+}
+@media (max-width:679px){
+  #move-view{width:39px;height:39px}
+  #move-view[aria-pressed=true]{transform:translateY(-3px)}
+  .tools{align-items:center}
+}
+@media(pointer:coarse){
+  #move-view{position:relative}
+  #move-view::before{content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+}
+@media (prefers-reduced-motion:reduce){
+  #move-view[aria-pressed],#move-view:active{transform:none}
+}
+@media (min-width:680px) and (max-height:620px){
+  .tools:not(:has(#motion-toggle[aria-expanded=true])){bottom:109px}
+}
+@media (max-width:679px) and (max-height:680px){
+  .tools:not(:has(#motion-toggle[aria-expanded=true])){display:grid;grid-template-columns:repeat(2,34px);gap:4px}
+  .tools:not(:has(#motion-toggle[aria-expanded=true])) button:not(.gizmo-dot),#bearing{width:27px;height:27px}
+  main:has(#panel:not([hidden])) #hint{top:115px;bottom:auto}
+  #trail{max-width:calc(100% - 142px)}
+}
+@media (min-width:680px) and (min-height:355px) and (max-height:465px){
+  main .tools:not(:has(#motion-toggle[aria-expanded=true])){
+    display:flex;flex-direction:column;bottom:12px;gap:4px;right:calc(var(--offset) + 12px)
+  }
+  main .tools button,#bearing{width:31px;height:31px}
+  #time{width:min(472px,calc(100vw - var(--offset) - 128px))}
+}
+
+/* Keep the sheet and its scroll position while the camera visits the strip. */
+main.viewing-photos>:not(#site,#site-gallery,#gallery-controls){
+  visibility:hidden!important;pointer-events:none!important
+}
+main.viewing-photos #site{height:100%;cursor:default}
+#focus-gallery{position:relative}
+#focus-gallery:focus-visible{outline:3px solid var(--olive);outline-offset:3px}
+
+/* On portrait phones, keep the long sides free for the clock and strip. */
+@media(max-width:679px) and (min-height:480px){
+  main:has(#panel[hidden]) .tools:not(:has(#motion-toggle[aria-expanded=true])){
+    display:flex;flex-direction:row;gap:5px;right:12px;bottom:78px
+  }
+  main:has(#panel[hidden]) .tools .stack{display:flex}
+  main:has(#panel[hidden]) .tools .stack button+button{border-top:0;border-left:1px solid var(--border)}
+  main:has(#panel[hidden]) #move-view{width:33px;height:33px}
+  main:has(#panel[hidden]) #hint{bottom:78px}
+}
+@media(max-width:364px) and (min-height:480px){
+  main:has(#panel[hidden]) .tools:not(:has(#motion-toggle[aria-expanded=true])){
+    gap:3px;right:6px
+  }
+  main:has(#panel[hidden]) #hint{bottom:124px;left:10px}
+}
+
+/* Allow the clock its full width below a narrow exterior viewport. */
+@media (min-width:841px) and (max-width:1210px) and (min-height:621px){
+  main:not(.in-rooms):has(#panel:not([hidden])) .tools{bottom:clamp(114px,16vh,128px)}
+}
+
+/* Compact dock on phones. Keep the maquette clear in both sheet states. */
+@media(max-width:679px) and (min-height:590px){
+  main .tools:not(:has(#motion-toggle[aria-expanded=true])){
+    display:flex;flex-direction:row;gap:6px;right:10px;bottom:calc(var(--sheet) + 62px)
+  }
+  main .tools .stack{display:flex}
+  main .tools .stack button+button{border-top:0;border-left:1px solid var(--border)}
+  main .tools :is(#move-view,#focus-gallery,.stack button){width:32px;height:32px}
+  main #hint{bottom:calc(var(--sheet) + 78px)}
+}
+@media(max-width:374px) and (min-height:590px){
+  main .tools:not(:has(#motion-toggle[aria-expanded=true])){gap:4px;right:7px}
+  main #hint{bottom:calc(var(--sheet) + 130px)}
+}
+@media(max-width:679px) and (min-height:590px){
+  main .tools:not(:has(#motion-toggle[aria-expanded=true])){bottom:calc(var(--sheet) + 55px)}
+  main #hint{bottom:calc(var(--sheet) + 66px)}
+}
+
+@media(max-width:679px){
+  main .head-actions :is(#search,#full,#quality-toggle),main #hint button{width:29px;height:29px}
+  main .tools :is(#move-view,#focus-gallery,.stack button){width:27px;height:27px}
+  main .tools button:not(.gizmo-dot) svg,main .head-actions button svg,main #hint svg{width:15px;height:15px}
+  main .tools:not(:has(#motion-toggle[aria-expanded=true])),
+  main:has(#panel[hidden]) .tools:not(:has(#motion-toggle[aria-expanded=true])),
+  main:has(#panel[hidden]) #hint{
+    bottom:calc(var(--sheet) + max(8px,env(safe-area-inset-bottom)))
+  }
+  main #hint{bottom:calc(var(--sheet) + max(8px,env(safe-area-inset-bottom)))}
+  main:has(#panel:not([hidden])) #hint{top:auto}
+}
+
+/* Compact clock above the mobile tools when no perimeter is in frame. */
+@media(max-width:679px){
+  main:not(.in-rooms) #time:not([hidden]){
+    width:min(225px,calc(100vw - 42px));min-width:0;
+    bottom:calc(var(--sheet,0px) + 78px);padding:2px 13px;gap:12px;
+    transform:translateX(-50%);border-radius:32px
+  }
+  main:not(.in-rooms) #time .timeline{display:block}
+  main:not(.in-rooms) #time #presets{display:none}
+  main:not(.in-rooms) #time #slider{display:block;touch-action:none}
+  main:not(.in-rooms) #time .clock{font-size:14px;line-height:1}
+}

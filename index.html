@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f1ec">
+  <title>Pátio da Serra • Maquete interativa</title>
+  <link rel="icon" type="image/svg+xml" href="./marca.svg">
+</head>
+<body>
+  <main>
+    <canvas id="site" aria-label="Maquete 3D do Pátio da Serra"></canvas>
+    <div id="markers"></div>
+    <header>
+      <button class="brand" data-action="overview" title="Ir à implantação"><img src="./marca.svg" alt="">Pátio da Serra</button>
+      <nav class="surface" aria-label="Explorar o condomínio" id="modes" hidden></nav>
+      <div class="head-actions">
+        <button id="search" data-action="list" class="primary"></button>
+        <button id="full" data-action="full" class="surface round" aria-label="Tela cheia" title="Tela cheia"></button>
+      </div>
+    </header>
+    <div id="trail"></div>
+    <aside id="panel" class="surface" hidden aria-label="Detalhes da maquete"></aside>
+    <div class="tools">
+      <button id="move-view" class="surface round" aria-label="Mover vista" aria-pressed="false" title="Mover vista" aria-controls="site"></button>
+      <div class="surface stack" id="zoom"></div>
+      <div class="surface stack" id="views"></div>
+    </div>
+    <div id="hint"></div>
+    <section id="time" class="surface" aria-label="Simulação ilustrativa de iluminação" hidden>
+      <div class="clock"><span id="weather"></span><output id="hour" for="slider">18:30</output></div>
+      <div class="timeline">
+        <div id="presets"></div>
+        <input type="range" aria-label="Horário" min="5" max="22" value="18.5" step="any" id="slider">
+      </div>
+    </section>
+    <div id="notice">Simulação ilustrativa de iluminação</div>
+    <div id="status" role="status"></div>
+    <div id="loading" hidden>Preparando ambiente…</div>
+  </main>
+  <dialog id="dialog"></dialog>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
