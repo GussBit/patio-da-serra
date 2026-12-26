@@ -70,8 +70,8 @@ main:has(.area:hover,.area:focus-visible) #markers .amenity-pin.preview:not(.sel
   #markers .landmark svg{width:21px;height:21px;padding:4px}
 }
 
-/* Grounded labels retain their measured box. Perspective comes from the
-   projected horizontal plane, including the button's pointer hit area. */
+/* The label and its hit area share a rigid transform. Only the
+   background plate receives the perspective of the site's plane. */
 #markers .marker.world-pin{
   left:0;top:0;translate:none;transform-origin:0 0;
 }

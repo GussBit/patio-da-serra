@@ -24,8 +24,8 @@ function markerVolume(action,unit,floor,pos){
   return new Box3(new Vector3(pos.x-x,pos.y-.2,pos.z-z),new Vector3(pos.x+x,pos.y+.2,pos.z+z))
 }
 
-// Map the readable DOM button onto the four projected corners of its
-// horizontal world-space rectangle. Its hit area follows the same quad.
+// Project the glass to its horizontal world-space rectangle. Text and
+// icons use a separate, uniform transform to stay readable in the browser.
 function planeTransform(points,width,height){
   const [a,b,c,d]=points
   const sx=b.x-c.x,sy=b.y-c.y,tx=d.x-c.x,ty=d.y-c.y
@@ -38,6 +38,19 @@ function planeTransform(points,width,height){
     (d.x-a.x+h*d.x)/height,(d.y-a.y+h*d.y)/height,0,h/height,
     0,0,1,0,a.x,a.y,0,1,
   ].join(',')+')'
+}
+
+function projectedOverlap(a,b){
+  // Compare the visible quadrilaterals after the broad bounding-box test.
+  for(const shape of [a,b]){
+    for(let i=0;i<shape.length;i++){
+      const first=shape[i],last=shape[(i+1)%shape.length]
+      const nx=first.y-last.y,ny=last.x-first.x
+      const pa=a.map(({x,y})=>nx*x+ny*y),pb=b.map(({x,y})=>nx*x+ny*y)
+      if(Math.max(...pa)<=Math.min(...pb)||Math.max(...pb)<=Math.min(...pa))return false
+    }
+  }
+  return true
 }
 
 const anchorCenter=new Vector3(),cameraPoint=new Vector3()
@@ -75,8 +88,14 @@ function groundedMarker(entry,camera,width,height,slides,occupied){
   if(widthSquared<1e-6||areaScale<1e-6)return null
   const correction=widthSquared/areaScale
   const depthScale=Math.min(correction,3.4)
-  const platePixel=width<540?pixel*.9:pixel
-  const halfWidth=w*platePixel*depthScale/correction,halfHeight=h*platePixel*depthScale
+  const compactPin=entry.action.startsWith('poi:')?.84:1
+  const platePixel=pixel*compactPin*(width<540?.9:1)
+  const shapeScale=platePixel*depthScale/correction
+  const halfWidth=(w+5)*shapeScale,halfHeight=(h+2)*platePixel*depthScale
+  const cx=(projectedCenter.x+1)*width/2,cy=(1-projectedCenter.y)*height/2
+  const angle=Math.atan2(wx<0?wy:-wy,Math.abs(wx))
+  const scale=Math.sqrt(widthSquared)*shapeScale/(2*pixel)
+  const cos=Math.cos(angle),sin=Math.sin(angle)
   let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
   for(const {u,v,p} of corners){
     p.set(anchorCenter.x+u*nz*halfWidth+v*nx*halfHeight,anchorCenter.y,
@@ -87,13 +106,20 @@ function groundedMarker(entry,camera,width,height,slides,occupied){
     left=Math.min(left,p.x);right=Math.max(right,p.x)
     top=Math.min(top,p.y);bottom=Math.max(bottom,p.y)
   }
-  const rect={left,right,top,bottom}
+  const quad=corners.map(({p})=>({x:p.x,y:p.y}))
+  const rect={left,right,top,bottom,quad}
   if(right<0||left>width||bottom<0||top>height||
-    occupied.some(obstacle=>left<obstacle.right&&right>obstacle.left&&top<obstacle.bottom&&bottom>obstacle.top))return null
-  const transform=planeTransform(corners.map(({p})=>p),w*2,h*2)
-  if(!transform)return null
+    occupied.some(obstacle=>left<obstacle.right&&right>obstacle.left&&top<obstacle.bottom&&bottom>obstacle.top&&
+      (!obstacle.quad||projectedOverlap(quad,obstacle.quad))))return null
+  const localCorners=corners.map(({p})=>{
+    const x=p.x-cx,y=p.y-cy
+    return {x:w+(x*cos+y*sin)/scale,y:h+(y*cos-x*sin)/scale}
+  })
+  const plate=planeTransform(localCorners,w*2,h*2)
+  if(!plate)return null
   pin.dataset.anchorSide=faceNames[entry.face]
-  pin.style.transform=transform
+  pin.style.setProperty('--anchor-plate',plate)
+  pin.style.transform='translate('+cx+'px,'+cy+'px) rotate('+angle+'rad) scale('+scale+') translate('+(-w)+'px,'+(-h)+'px)'
   return rect
 }
 

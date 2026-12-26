@@ -176,21 +176,33 @@ body :is(#search.primary,#panel .primary,#dialog .primary,#motion-editor .primar
 #markers .marker.selected svg{color:inherit;background:#ffffff28}
 #markers .marker.amenity-pin.selected{padding-left:4px}
 #markers .marker:focus-visible{outline:2px solid var(--outline);outline-offset:3px}
-/* Grounded plaques use their own glass treatment. Keeping the blur on
-   the plate avoids doubling it on the name inside an amenity marker. */
-#markers .marker.world-pin:not(.selected),
-#markers .marker.amenity-pin.world-pin:not(.selected):is(:hover,:focus,.preview){
-  --glass-base:var(--anchor-glass);
-  background:var(--glass-base);
+/* The glass follows the projected surface. The caption remains a normal
+   text layer so it keeps its proportions and rasterizes cleanly. */
+#markers .marker.amenity-pin.world-pin:not(.selected){
+  width:max-content;padding:0 10px;
 }
 #markers .marker.amenity-pin.world-pin:not(.selected) span{
   -webkit-backdrop-filter:none;backdrop-filter:none;
   background:none;border:0;box-shadow:none;color:inherit;
 }
-#markers .marker.world-pin,main.shared-frost #markers .marker.world-pin,
+#markers .marker.world-pin[data-anchor-side],
+#markers .marker.amenity-pin.world-pin[data-anchor-side]:is(:hover,:focus,.preview),
+#markers .marker.world-pin[data-anchor-side].selected:hover{
+  background:none;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+#markers .marker.world-pin[data-anchor-side]::before{
+  display:block;content:'';position:absolute;inset:0;width:auto;height:auto;
+  z-index:-1;pointer-events:none;border-radius:inherit;transform-origin:0 0;
+  transform:var(--anchor-plate);
+  background:var(--anchor-glass);box-shadow:var(--depth);
+  -webkit-backdrop-filter:var(--anchor-blur);backdrop-filter:var(--anchor-blur);
+}
+#markers .marker.world-pin[data-anchor-side].selected::before{
+  background:var(--active-surface);box-shadow:var(--active-shadow);
+}
 #site-modes.raised{
-  -webkit-backdrop-filter:var(--anchor-blur);
-  backdrop-filter:var(--anchor-blur);
+  -webkit-backdrop-filter:var(--anchor-blur);backdrop-filter:var(--anchor-blur);
 }
 #site-modes{--glass-menu:var(--anchor-glass)}
 #site-modes.raised{--glass-base:var(--anchor-glass)}
