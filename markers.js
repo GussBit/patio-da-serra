@@ -41,6 +41,7 @@ function planeTransform(points,width,height){
 }
 
 const anchorCenter=new Vector3(),cameraPoint=new Vector3()
+const projectedCenter=new Vector3(),projectedWidth=new Vector3(),projectedHeight=new Vector3()
 const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>({u,v,p:new Vector3()}))
 function groundedMarker(entry,camera,width,height,slides,occupied){
   const {volume,pin,w,h,unit,floor}=entry
@@ -57,11 +58,25 @@ function groundedMarker(entry,camera,width,height,slides,occupied){
   const eyeDepth=-cameraPoint.copy(anchorCenter).applyMatrix4(camera.matrixWorldInverse).z
   if(eyeDepth<=camera.near)return null
   const pixel=2*eyeDepth/(height*camera.projectionMatrix.elements[5])
-  const halfWidth=w*pixel,halfHeight=h*pixel*1.6
-  const gap=span+halfHeight+1.25
+  const gap=span+h*pixel*1.6+1.25
   anchorCenter.x+=nx*gap
   anchorCenter.z+=nz*gap
   if(!visiblePoint(camera,anchorCenter))return null
+
+  // Measure the two local axes at the anchored centre. Compensate for
+  // foreshortening on the plane, reducing the entire label at grazing angles.
+  projectedCenter.copy(anchorCenter).project(camera)
+  projectedWidth.copy(anchorCenter).add(cameraPoint.set(nz*pixel,0,-nx*pixel)).project(camera)
+  projectedHeight.copy(anchorCenter).add(cameraPoint.set(nx*pixel,0,nz*pixel)).project(camera)
+  const wx=(projectedWidth.x-projectedCenter.x)*width,wy=(projectedWidth.y-projectedCenter.y)*height
+  const hx=(projectedHeight.x-projectedCenter.x)*width,hy=(projectedHeight.y-projectedCenter.y)*height
+  const widthSquared=wx*wx+wy*wy
+  const areaScale=Math.abs(wx*hy-wy*hx)
+  if(widthSquared<1e-6||areaScale<1e-6)return null
+  const correction=widthSquared/areaScale
+  const depthScale=Math.min(correction,3.4)
+  const platePixel=width<540?pixel*.9:pixel
+  const halfWidth=w*platePixel*depthScale/correction,halfHeight=h*platePixel*depthScale
   let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
   for(const {u,v,p} of corners){
     p.set(anchorCenter.x+u*nz*halfWidth+v*nx*halfHeight,anchorCenter.y,

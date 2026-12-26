@@ -39,6 +39,8 @@
   --sheet-blur:blur(32px) saturate(95%) brightness(1.17) contrast(.74);
   --sheet-shadow:0 26px 68px -15px #29364627,inset 0 1px 4px #ffffff68;
   --field-shadow:none;
+  --anchor-glass:#f6f8fad1;
+  --anchor-blur:blur(28px) saturate(92%);
   --glass-icon:#21313f;
   --glass-highlight:#ffffff80;
   --glass-menu:var(--frost);
@@ -68,6 +70,8 @@
   --sheet-blur:blur(34px) saturate(88%) brightness(.51);
   --sheet-shadow:0 30px 78px -17px #000a1c56,inset 0 1px 4px #ffffff1e;
   --field-shadow:none;
+  --anchor-glass:#233248d9;
+  --anchor-blur:blur(28px) saturate(84%);
   --glass-icon:#f7fbff;
   --glass-highlight:#f9fbff58;
   --glass-menu:var(--frost);
@@ -172,6 +176,24 @@ body :is(#search.primary,#panel .primary,#dialog .primary,#motion-editor .primar
 #markers .marker.selected svg{color:inherit;background:#ffffff28}
 #markers .marker.amenity-pin.selected{padding-left:4px}
 #markers .marker:focus-visible{outline:2px solid var(--outline);outline-offset:3px}
+/* Grounded plaques use their own glass treatment. Keeping the blur on
+   the plate avoids doubling it on the name inside an amenity marker. */
+#markers .marker.world-pin:not(.selected),
+#markers .marker.amenity-pin.world-pin:not(.selected):is(:hover,:focus,.preview){
+  --glass-base:var(--anchor-glass);
+  background:var(--glass-base);
+}
+#markers .marker.amenity-pin.world-pin:not(.selected) span{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  background:none;border:0;box-shadow:none;color:inherit;
+}
+#markers .marker.world-pin,main.shared-frost #markers .marker.world-pin,
+#site-modes.raised{
+  -webkit-backdrop-filter:var(--anchor-blur);
+  backdrop-filter:var(--anchor-blur);
+}
+#site-modes{--glass-menu:var(--anchor-glass)}
+#site-modes.raised{--glass-base:var(--anchor-glass)}
 #markers .marker-link{background:var(--leader);box-shadow:0 0 1px 1px #172a3c39}
 #markers .marker-link.active-link{background:var(--nav-active);box-shadow:0 0 0 1px var(--leader),0 0 6px var(--active-glow)}
 
@@ -345,8 +367,8 @@ body :is(#panel,#dialog,#lens-editor,#motion-editor) .primary:focus-visible{box-
   @keyframes glass-in{from{opacity:0;scale:.974}to{opacity:1;scale:1}}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
-  :root{--chrome-blur:none;--sheet-blur:none;--frost:#f7f9ff;--ice:#f7f9ff;--panel:#f7f9ff;--glass-menu:#f7f9ff}
-  :root.dark{--frost:#11182a;--ice:#11182a;--panel:#11182a;--glass-menu:#11182a}
+  :root{--anchor-blur:none;--anchor-glass:#f7f9ff;--chrome-blur:none;--sheet-blur:none;--frost:#f7f9ff;--ice:#f7f9ff;--panel:#f7f9ff;--glass-menu:#f7f9ff}
+  :root.dark{--anchor-glass:#11182a;--frost:#11182a;--ice:#11182a;--panel:#11182a;--glass-menu:#11182a}
   :is(#markers .marker,.surface,#panel,#dialog,#search,#gallery-controls,#visit .visit-point i){outline:1px solid var(--muted)}
 }
 
